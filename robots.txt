@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /wp-admin/
+Disallow: /readme.html
+Disallow: /*?
+Disallow: /?s=
+Allow: /wp-admin/admin-ajax.php
+Allow: /*.css
+Allow: /*.js
+Sitemap: https://vifania.by/sitemap.xml

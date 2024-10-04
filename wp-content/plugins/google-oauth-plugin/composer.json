@@ -1,0 +1,15 @@
+{
+    "config": {
+        "platform": {
+            "php": "8.0.27"
+        }
+    },
+    "require": {
+        "google/apiclient": "v2.15.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "GoogleOAuth\\": "src/"
+        }
+    }
+}

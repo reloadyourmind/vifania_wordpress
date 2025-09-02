@@ -27,31 +27,36 @@ import {Button, Grid, Tooltip } from "antd";
 import { DollarOutlined } from '@ant-design/icons';
 
 window.addEventListener('DOMContentLoaded', () => {
+	const isSmallScreen = window.innerWidth <= 800 // Example breakpoint
 	const calendar = document.querySelector(
 		'.wp-block-vifania-service-calendar'
 	);
-	const root = createRoot(calendar!);
-	root.render(<Calendar/>);
+	if(calendar) {
+		const root = createRoot(calendar!);
+		root.render(<Calendar/>);
+	}
 
 	const donate = document.querySelector(
 		'.wp-block-vifania-donate-button'
 	);
-	const isSmallScreen = window.innerWidth <= 800 // Example breakpoint
-	const donateBlock = createRoot(donate);
-	donateBlock.render(
-		<Tooltip title={isSmallScreen ? null : 'Пожертвовать'}>
-			<Button
-				icon={isSmallScreen ? <DollarOutlined /> : null}
-				color="default"
-				variant="outlined"
-				onClick={() => {
-					DonationDialog.render();
-				}}
-			>
-				{isSmallScreen ? null : 'Пожертвовать'}
-			</Button>
-		</Tooltip>
-	);
+
+	if(donate) {
+		const donateBlock = createRoot(donate);
+		donateBlock.render(
+			<Tooltip title={isSmallScreen ? null : 'Пожертвовать'}>
+				<Button
+					icon={isSmallScreen ? <DollarOutlined /> : null}
+					color="default"
+					variant="outlined"
+					onClick={() => {
+						DonationDialog.render();
+					}}
+				>
+					{isSmallScreen ? null : 'Пожертвовать'}
+				</Button>
+			</Tooltip>
+		);
+	}
 });
 
 

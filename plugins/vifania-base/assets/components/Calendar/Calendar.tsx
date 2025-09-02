@@ -63,7 +63,7 @@ export const Calendar = () => {
 					name: event.title.rendered,
 					link: event.link,
 					time: event.meta.event_time,
-					backgroundColor: event.meta.background_color || '#D9D9D9', // Default color
+					backgroundColor: event.meta.background_color || '#E2E9EE', // Default color
 				})),
 			};
 		});

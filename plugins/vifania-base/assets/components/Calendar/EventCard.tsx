@@ -13,12 +13,10 @@ type EventCardProps = {
 export const EventCard = observer(
 	({ name, time, backgroundColor, link }: EventCardProps) => {
 		return (
-			<a href={link} target="_blank" rel="noopener noreferrer">
-				<Card backgroundColor={backgroundColor}>
-					<Time>{time}</Time>
-					<Name>{name}</Name>
-				</Card>
-			</a>
+			<Card backgroundColor={backgroundColor}>
+				<Time>{time}</Time>
+				<Name>{name}</Name>
+			</Card>
 		);
 	},
 );

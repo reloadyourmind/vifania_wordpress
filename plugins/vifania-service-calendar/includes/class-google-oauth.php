@@ -85,6 +85,19 @@ class Vifania_Google_Calendar_OAuth {
 			)
 		);
 
+		$settings = Vifania_Service_Calendar_Settings::get_settings();
+		if ( empty( $settings['calendar_id'] ) ) {
+			$calendars = self::list_calendars();
+			if ( is_array( $calendars ) ) {
+				$schedule_id = Vifania_Service_Calendar_Service_Types::find_schedule_calendar_id( $calendars );
+				if ( '' !== $schedule_id ) {
+					Vifania_Service_Calendar_Settings::update_settings(
+						array( 'calendar_id' => $schedule_id )
+					);
+				}
+			}
+		}
+
 		self::redirect_notice( 'oauth_success' );
 	}
 

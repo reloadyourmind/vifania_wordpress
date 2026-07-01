@@ -14,38 +14,6 @@ class Vifania_Google_Calendar_Sync {
 	public const CACHE_KEY = 'vifania_gcal_events_cache';
 	public const SYNC_DAYS = 90;
 
-	public const FILTER_MARKER          = 'marker';
-	public const FILTER_COLOR           = 'color';
-	public const FILTER_MARKER_OR_COLOR = 'marker_or_color';
-
-	public const COLOR_MAP = array(
-		'1'  => '#7986CB',
-		'2'  => '#33B679',
-		'3'  => '#8E24AA',
-		'4'  => '#E67C73',
-		'5'  => '#F6BF26',
-		'6'  => '#F4511E',
-		'7'  => '#039BE5',
-		'8'  => '#616161',
-		'9'  => '#3F51B5',
-		'10' => '#0B8043',
-		'11' => '#D50000',
-	);
-
-	public const COLOR_LABELS = array(
-		'1'  => 'Lavender',
-		'2'  => 'Sage',
-		'3'  => 'Grape',
-		'4'  => 'Flamingo',
-		'5'  => 'Banana',
-		'6'  => 'Tangerine',
-		'7'  => 'Peacock',
-		'8'  => 'Graphite',
-		'9'  => 'Blueberry',
-		'10' => 'Basil',
-		'11' => 'Tomato',
-	);
-
 	/**
 	 * @return true|WP_Error
 	 */
@@ -53,7 +21,18 @@ class Vifania_Google_Calendar_Sync {
 		$settings = Vifania_Service_Calendar_Settings::get_settings();
 
 		if ( empty( $settings['calendar_id'] ) ) {
-			return new WP_Error( 'no_calendar', __( 'Выберите Google Calendar для синхронизации.', 'vifania' ) );
+			return new WP_Error( 'no_calendar', __( 'Выберите календарь «Расписание служений».', 'vifania' ) );
+		}
+
+		$service_types = Vifania_Service_Calendar_Service_Types::sanitize_types(
+			$settings['service_types'] ?? array()
+		);
+
+		if ( empty( $service_types ) ) {
+			return new WP_Error(
+				'no_service_types',
+				__( 'Настройте хотя бы один тип служения с маркером.', 'vifania' )
+			);
 		}
 
 		$token = Vifania_Google_Calendar_OAuth::get_valid_access_token();
@@ -62,7 +41,7 @@ class Vifania_Google_Calendar_Sync {
 			return $token;
 		}
 
-		$events = self::fetch_google_events( $token, $settings['calendar_id'], $settings );
+		$events = self::fetch_google_events( $token, $settings['calendar_id'], $service_types );
 
 		if ( is_wp_error( $events ) ) {
 			return $events;
@@ -117,10 +96,10 @@ class Vifania_Google_Calendar_Sync {
 	}
 
 	/**
-	 * @param array<string, mixed> $settings
+	 * @param array<int, array{marker: string, color: string, page_id: int, label: string}> $service_types
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
-	private static function fetch_google_events( string $token, string $calendar_id, array $settings ) {
+	private static function fetch_google_events( string $token, string $calendar_id, array $service_types ) {
 		$timezone = wp_timezone();
 		$start    = new DateTimeImmutable( 'now', $timezone );
 		$end      = $start->modify( '+' . self::SYNC_DAYS . ' days' );
@@ -164,11 +143,11 @@ class Vifania_Google_Calendar_Sync {
 		$normalized = array();
 
 		foreach ( $body['items'] as $item ) {
-			if ( ! self::matches_filter( $item, $settings ) ) {
+			if ( ! is_array( $item ) ) {
 				continue;
 			}
 
-			$parsed = self::normalize_google_event( $item, $settings );
+			$parsed = self::normalize_google_event( $item, $service_types );
 
 			if ( null !== $parsed ) {
 				$normalized[] = $parsed;
@@ -180,62 +159,17 @@ class Vifania_Google_Calendar_Sync {
 
 	/**
 	 * @param array<string, mixed> $item
-	 * @param array<string, mixed> $settings
-	 */
-	public static function matches_filter( array $item, array $settings ): bool {
-		$filter_type     = $settings['filter_type'] ?? self::FILTER_MARKER;
-		$marker          = (string) ( $settings['event_marker'] ?? '' );
-		$filter_color_id = (string) ( $settings['filter_color_id'] ?? '' );
-
-		$matches_marker = self::matches_marker( $item, $marker );
-		$matches_color  = self::matches_color( $item, $filter_color_id );
-
-		switch ( $filter_type ) {
-			case self::FILTER_COLOR:
-				return $matches_color;
-
-			case self::FILTER_MARKER_OR_COLOR:
-				return $matches_marker || $matches_color;
-
-			case self::FILTER_MARKER:
-			default:
-				return $matches_marker;
-		}
-	}
-
-	/**
-	 * @param array<string, mixed> $item
-	 */
-	private static function matches_marker( array $item, string $marker ): bool {
-		if ( '' === $marker ) {
-			return true;
-		}
-
-		$haystack = strtolower(
-			(string) ( $item['summary'] ?? '' ) . "\n" . (string) ( $item['description'] ?? '' )
-		);
-
-		return str_contains( $haystack, strtolower( $marker ) );
-	}
-
-	/**
-	 * @param array<string, mixed> $item
-	 */
-	private static function matches_color( array $item, string $filter_color_id ): bool {
-		if ( '' === $filter_color_id ) {
-			return false;
-		}
-
-		return isset( $item['colorId'] ) && (string) $item['colorId'] === $filter_color_id;
-	}
-
-	/**
-	 * @param array<string, mixed> $item
-	 * @param array<string, mixed> $settings
+	 * @param array<int, array{marker: string, color: string, page_id: int, label: string}> $service_types
 	 * @return array<string, mixed>|null
 	 */
-	private static function normalize_google_event( array $item, array $settings ) {
+	private static function normalize_google_event( array $item, array $service_types ) {
 		if ( empty( $item['id'] ) || empty( $item['summary'] ) ) {
+			return null;
+		}
+
+		$service_type = Vifania_Service_Calendar_Service_Types::match_event( $item, $service_types );
+
+		if ( null === $service_type ) {
 			return null;
 		}
 
@@ -247,30 +181,26 @@ class Vifania_Google_Calendar_Sync {
 		$timezone = wp_timezone();
 		$start    = new DateTimeImmutable( $start_raw, $timezone );
 
-		$color_id = isset( $item['colorId'] ) ? (string) $item['colorId'] : '';
-		$color    = self::COLOR_MAP[ $color_id ] ?? '#E2E9EE';
+		$title = Vifania_Service_Calendar_Service_Types::strip_markers_from_title(
+			(string) $item['summary'],
+			$service_types
+		);
 
-		$title = self::strip_marker_from_title( (string) $item['summary'], (string) ( $settings['event_marker'] ?? '' ) );
+		if ( '' === $title && ! empty( $service_type['label'] ) ) {
+			$title = $service_type['label'];
+		}
 
 		return array(
 			'id'               => (string) $item['id'],
 			'name'             => $title,
+			'service_type'     => $service_type['marker'],
+			'service_label'    => $service_type['label'],
 			'event_date'       => $start->format( 'Y-m-d' ),
 			'event_time'       => isset( $item['start']['dateTime'] ) ? $start->format( 'H:i' ) : '',
 			'location'         => (string) ( $item['location'] ?? '' ),
-			'background_color' => $color,
-			'link'             => (string) ( $item['htmlLink'] ?? '' ),
+			'background_color' => $service_type['color'],
+			'link'             => Vifania_Service_Calendar_Service_Types::get_page_link( $service_type ),
 			'is_recurring'     => ! empty( $item['recurringEventId'] ) || ! empty( $item['recurrence'] ),
 		);
-	}
-
-	public static function strip_marker_from_title( string $title, string $marker ): string {
-		if ( '' === $marker ) {
-			return trim( $title );
-		}
-
-		$pattern = '/\s*' . preg_quote( $marker, '/' ) . '\s*/iu';
-
-		return trim( (string) preg_replace( $pattern, ' ', $title ) );
 	}
 }

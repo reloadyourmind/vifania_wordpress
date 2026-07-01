@@ -10,30 +10,43 @@
  * @var string               $redirect_uri
  * @var bool                 $credentials_set
  * @var bool                 $has_secret
+ * @var array<int, array{marker: string, color: string, page_id: int, label: string}> $service_types
+ * @var string               $schedule_calendar_id
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$filter_types = array(
-	Vifania_Google_Calendar_Sync::FILTER_MARKER          => __( 'Только по маркеру в названии или описании', 'vifania' ),
-	Vifania_Google_Calendar_Sync::FILTER_COLOR           => __( 'Только по цвету события в Google Calendar', 'vifania' ),
-	Vifania_Google_Calendar_Sync::FILTER_MARKER_OR_COLOR => __( 'По маркеру или по цвету', 'vifania' ),
-);
+$service_type_rows = $service_types;
+$row_count         = max( 8, count( $service_type_rows ) );
+
+while ( count( $service_type_rows ) < $row_count ) {
+	$service_type_rows[] = array(
+		'marker'  => '',
+		'label'   => '',
+		'color'   => '#E2E9EE',
+		'page_id' => 0,
+	);
+}
 ?>
 <div class="wrap">
 	<h1><?php esc_html_e( 'Календарь служений — Google Calendar', 'vifania' ); ?></h1>
 
 	<p class="description">
-		<?php esc_html_e( 'Календарь служений полностью работает через Google Calendar. Записи WordPress и другие модули не используются.', 'vifania' ); ?>
+		<?php
+		printf(
+			/* translators: %s: calendar name */
+			esc_html__( 'Используйте отдельный Google Calendar «%s». Маркер в событии определяет тип служения, цвет карточки и ссылку на страницу с описанием.', 'vifania' ),
+			esc_html( Vifania_Service_Calendar_Service_Types::CALENDAR_NAME )
+		);
+		?>
 	</p>
 
 	<h2><?php esc_html_e( '1. Учётные данные Google Cloud', 'vifania' ); ?></h2>
 	<p>
 		<?php
 		printf(
-			/* translators: %s: Google Cloud Console URL */
 			esc_html__( 'Создайте OAuth 2.0 Client ID в %s (тип: Web application).', 'vifania' ),
 			'<a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud Console</a>'
 		);
@@ -43,7 +56,6 @@ $filter_types = array(
 		<strong><?php esc_html_e( 'Authorized redirect URI:', 'vifania' ); ?></strong>
 		<code><?php echo esc_html( $redirect_uri ); ?></code>
 	</p>
-	<p class="description"><?php esc_html_e( 'Client ID, Client Secret и OAuth-токены хранятся в базе данных в зашифрованном виде (AES-256-GCM).', 'vifania' ); ?></p>
 
 	<form method="post">
 		<?php wp_nonce_field( 'vifania_gcal_settings', 'vifania_gcal_nonce' ); ?>
@@ -80,13 +92,12 @@ $filter_types = array(
 		<p>
 			<?php
 			printf(
-				/* translators: %s: email address */
 				esc_html__( 'Подключён аккаунт: %s', 'vifania' ),
 				esc_html( $settings['connected_email'] ?: __( '(email неизвестен)', 'vifania' ) )
 			);
 			?>
 		</p>
-		<form method="post" style="display:inline-block;margin-right:8px;">
+		<form method="post" style="display:inline-block;">
 			<?php wp_nonce_field( 'vifania_gcal_settings', 'vifania_gcal_nonce' ); ?>
 			<?php submit_button( __( 'Отключить Google', 'vifania' ), 'delete', 'disconnect', false ); ?>
 		</form>
@@ -96,95 +107,112 @@ $filter_types = array(
 
 	<hr />
 
-	<h2><?php esc_html_e( '3. Календарь и фильтрация событий', 'vifania' ); ?></h2>
+	<h2><?php esc_html_e( '3. Календарь «Расписание служений»', 'vifania' ); ?></h2>
 
 	<?php if ( $is_connected ) : ?>
 		<?php if ( is_wp_error( $calendars ) ) : ?>
 			<div class="notice notice-error inline"><p><?php echo esc_html( $calendars->get_error_message() ); ?></p></div>
 		<?php else : ?>
+			<?php if ( '' !== $schedule_calendar_id && $settings['calendar_id'] !== $schedule_calendar_id ) : ?>
+				<div class="notice notice-info inline">
+					<p>
+						<?php esc_html_e( 'Найден календарь «Расписание служений» — рекомендуется выбрать его.', 'vifania' ); ?>
+					</p>
+				</div>
+			<?php endif; ?>
 			<form method="post">
 				<?php wp_nonce_field( 'vifania_gcal_settings', 'vifania_gcal_nonce' ); ?>
-				<table class="form-table" role="presentation">
-					<tr>
-						<th scope="row"><label for="calendar_id"><?php esc_html_e( 'Google Calendar', 'vifania' ); ?></label></th>
-						<td>
-							<select name="calendar_id" id="calendar_id">
-								<option value=""><?php esc_html_e( '— Выберите календарь —', 'vifania' ); ?></option>
-								<?php foreach ( $calendars as $calendar ) : ?>
-									<option value="<?php echo esc_attr( $calendar['id'] ); ?>" <?php selected( $settings['calendar_id'], $calendar['id'] ); ?>>
-										<?php echo esc_html( $calendar['summary'] ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-						</td>
-					</tr>
-				</table>
-				<?php submit_button( __( 'Сохранить календарь', 'vifania' ), 'secondary', 'save_calendar' ); ?>
-			</form>
-
-			<form method="post" style="margin-top: 1em;">
-				<?php wp_nonce_field( 'vifania_gcal_settings', 'vifania_gcal_nonce' ); ?>
-				<table class="form-table" role="presentation">
-					<tr>
-						<th scope="row"><label for="event_marker"><?php esc_html_e( 'Маркер в событии', 'vifania' ); ?></label></th>
-						<td>
-							<input
-								type="text"
-								class="regular-text"
-								id="event_marker"
-								name="event_marker"
-								value="<?php echo esc_attr( $settings['event_marker'] ); ?>"
-							/>
-							<p class="description">
-								<?php esc_html_e( 'Событие попадает в календарь, если маркер есть в названии или описании. Маркер убирается из отображаемого названия. Пример: [vifania]', 'vifania' ); ?>
-							</p>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row"><label for="filter_type"><?php esc_html_e( 'Способ фильтрации', 'vifania' ); ?></label></th>
-						<td>
-							<select name="filter_type" id="filter_type">
-								<?php foreach ( $filter_types as $value => $label ) : ?>
-									<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['filter_type'], $value ); ?>>
-										<?php echo esc_html( $label ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-						</td>
-					</tr>
-					<tr>
-						<th scope="row"><label for="filter_color_id"><?php esc_html_e( 'Цвет в Google Calendar', 'vifania' ); ?></label></th>
-						<td>
-							<select name="filter_color_id" id="filter_color_id">
-								<option value=""><?php esc_html_e( '— Не выбран —', 'vifania' ); ?></option>
-								<?php foreach ( Vifania_Google_Calendar_Sync::COLOR_LABELS as $color_id => $label ) : ?>
-									<option value="<?php echo esc_attr( $color_id ); ?>" <?php selected( $settings['filter_color_id'], (string) $color_id ); ?>>
-										<?php echo esc_html( $label ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-							<p class="description">
-								<?php esc_html_e( 'Альтернатива маркеру: назначьте событию цвет в Google Calendar и выберите его здесь.', 'vifania' ); ?>
-							</p>
-						</td>
-					</tr>
-				</table>
-				<?php submit_button( __( 'Сохранить фильтр', 'vifania' ), 'secondary', 'save_filter' ); ?>
+				<select name="calendar_id" id="calendar_id">
+					<option value=""><?php esc_html_e( '— Выберите календарь —', 'vifania' ); ?></option>
+					<?php foreach ( $calendars as $calendar ) : ?>
+						<option value="<?php echo esc_attr( $calendar['id'] ); ?>" <?php selected( $settings['calendar_id'], $calendar['id'] ); ?>>
+							<?php echo esc_html( $calendar['summary'] ); ?>
+						</option>
+					<?php endforeach; ?>
+				</select>
+				<?php submit_button( __( 'Сохранить календарь', 'vifania' ), 'secondary', 'save_calendar', false ); ?>
 			</form>
 		<?php endif; ?>
 	<?php else : ?>
-		<p><?php esc_html_e( 'Подключите Google аккаунт, чтобы выбрать календарь.', 'vifania' ); ?></p>
+		<p><?php esc_html_e( 'Подключите Google аккаунт.', 'vifania' ); ?></p>
 	<?php endif; ?>
 
 	<hr />
 
-	<h2><?php esc_html_e( '4. Синхронизация', 'vifania' ); ?></h2>
+	<h2><?php esc_html_e( '4. Типы служений (маркер → цвет → страница)', 'vifania' ); ?></h2>
+	<p class="description">
+		<?php esc_html_e( 'Добавьте маркер в название или описание события в Google Calendar. Маркер убирается на сайте. Цвет карточки и ссылка берутся из настроек ниже.', 'vifania' ); ?>
+	</p>
+	<p class="description">
+		<?php esc_html_e( 'Пример в Google Calendar: «Воскресное служение [утро]»', 'vifania' ); ?>
+	</p>
+
+	<form method="post">
+		<?php wp_nonce_field( 'vifania_gcal_settings', 'vifania_gcal_nonce' ); ?>
+		<table class="widefat striped" style="max-width: 960px;">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Маркер', 'vifania' ); ?></th>
+					<th><?php esc_html_e( 'Название типа', 'vifania' ); ?></th>
+					<th><?php esc_html_e( 'Цвет карточки', 'vifania' ); ?></th>
+					<th><?php esc_html_e( 'Страница с описанием', 'vifania' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ( $service_type_rows as $index => $row ) : ?>
+					<tr>
+						<td>
+							<input
+								type="text"
+								name="service_types[<?php echo esc_attr( (string) $index ); ?>][marker]"
+								value="<?php echo esc_attr( $row['marker'] ); ?>"
+								placeholder="[утро]"
+								class="regular-text"
+							/>
+						</td>
+						<td>
+							<input
+								type="text"
+								name="service_types[<?php echo esc_attr( (string) $index ); ?>][label]"
+								value="<?php echo esc_attr( $row['label'] ); ?>"
+								placeholder="<?php esc_attr_e( 'Утреннее служение', 'vifania' ); ?>"
+								class="regular-text"
+							/>
+						</td>
+						<td>
+							<input
+								type="color"
+								name="service_types[<?php echo esc_attr( (string) $index ); ?>][color]"
+								value="<?php echo esc_attr( $row['color'] ?: '#E2E9EE' ); ?>"
+							/>
+						</td>
+						<td>
+							<?php
+							wp_dropdown_pages(
+								array(
+									'name'              => 'service_types[' . $index . '][page_id]',
+									'selected'          => (int) $row['page_id'],
+									'show_option_none'  => __( '— Не выбрана —', 'vifania' ),
+									'option_none_value' => '0',
+								)
+							);
+							?>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php submit_button( __( 'Сохранить типы служений', 'vifania' ), 'secondary', 'save_service_types' ); ?>
+	</form>
+
+	<hr />
+
+	<h2><?php esc_html_e( '5. Синхронизация', 'vifania' ); ?></h2>
 
 	<?php if ( ! empty( $settings['last_sync'] ) ) : ?>
 		<p>
 			<?php
 			printf(
-				/* translators: %s: formatted datetime */
 				esc_html__( 'Последняя синхронизация: %s', 'vifania' ),
 				esc_html( wp_date( 'd.m.Y H:i', (int) $settings['last_sync'] ) )
 			);
@@ -193,26 +221,16 @@ $filter_types = array(
 	<?php endif; ?>
 
 	<?php
-	$cached = get_option( Vifania_Google_Calendar_Sync::CACHE_KEY, array() );
+	$cached       = get_option( Vifania_Google_Calendar_Sync::CACHE_KEY, array() );
 	$cached_count = is_array( $cached ) && isset( $cached['events'] ) && is_array( $cached['events'] )
 		? count( $cached['events'] )
 		: 0;
 	?>
-	<p>
-		<?php
-		printf(
-			/* translators: %d: number of cached events */
-			esc_html__( 'Событий в кэше: %d', 'vifania' ),
-			(int) $cached_count
-		);
-		?>
-	</p>
+	<p><?php printf( esc_html__( 'Событий в кэше: %d', 'vifania' ), (int) $cached_count ); ?></p>
 
 	<?php if ( ! empty( $settings['last_sync_error'] ) ) : ?>
 		<div class="notice notice-error inline"><p><?php echo esc_html( $settings['last_sync_error'] ); ?></p></div>
 	<?php endif; ?>
-
-	<p class="description"><?php esc_html_e( 'Автоматическая синхронизация выполняется каждый час. Данные хранятся в кэше плагина и отдаются блоку календаря.', 'vifania' ); ?></p>
 
 	<?php if ( $is_connected && ! empty( $settings['calendar_id'] ) ) : ?>
 		<form method="post">

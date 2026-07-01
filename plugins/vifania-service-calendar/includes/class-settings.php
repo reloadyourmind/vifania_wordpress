@@ -49,9 +49,7 @@ class Vifania_Service_Calendar_Settings {
 			'token_expires'   => 0,
 			'calendar_id'     => '',
 			'connected_email' => '',
-			'event_marker'    => '[vifania]',
-			'filter_type'     => Vifania_Google_Calendar_Sync::FILTER_MARKER,
-			'filter_color_id' => '',
+			'service_types'   => Vifania_Service_Calendar_Service_Types::default_types(),
 			'last_sync'       => 0,
 			'last_sync_error' => '',
 		);
@@ -177,8 +175,8 @@ class Vifania_Service_Calendar_Settings {
 			self::save_calendar();
 		}
 
-		if ( isset( $_POST['save_filter'] ) ) {
-			self::save_filter();
+		if ( isset( $_POST['save_service_types'] ) ) {
+			self::save_service_types();
 		}
 
 		if ( isset( $_POST['sync_now'] ) ) {
@@ -216,39 +214,19 @@ class Vifania_Service_Calendar_Settings {
 		self::redirect_with_notice( 'calendar_saved' );
 	}
 
-	private static function save_filter(): void {
-		$event_marker = isset( $_POST['event_marker'] )
-			? sanitize_text_field( wp_unslash( $_POST['event_marker'] ) )
-			: '';
-
-		$filter_type = isset( $_POST['filter_type'] )
-			? sanitize_text_field( wp_unslash( $_POST['filter_type'] ) )
-			: Vifania_Google_Calendar_Sync::FILTER_MARKER;
-
-		$allowed_types = array(
-			Vifania_Google_Calendar_Sync::FILTER_MARKER,
-			Vifania_Google_Calendar_Sync::FILTER_COLOR,
-			Vifania_Google_Calendar_Sync::FILTER_MARKER_OR_COLOR,
-		);
-
-		if ( ! in_array( $filter_type, $allowed_types, true ) ) {
-			$filter_type = Vifania_Google_Calendar_Sync::FILTER_MARKER;
-		}
-
-		$filter_color_id = isset( $_POST['filter_color_id'] )
-			? sanitize_text_field( wp_unslash( $_POST['filter_color_id'] ) )
-			: '';
+	private static function save_service_types(): void {
+		$raw_types = isset( $_POST['service_types'] ) && is_array( $_POST['service_types'] )
+			? wp_unslash( $_POST['service_types'] )
+			: array();
 
 		self::update_settings(
 			array(
-				'event_marker'    => $event_marker,
-				'filter_type'     => $filter_type,
-				'filter_color_id' => $filter_color_id,
+				'service_types' => Vifania_Service_Calendar_Service_Types::sanitize_types( $raw_types ),
 			)
 		);
 
 		Vifania_Google_Calendar_Sync::clear_cache();
-		self::redirect_with_notice( 'filter_saved' );
+		self::redirect_with_notice( 'service_types_saved' );
 	}
 
 	private static function sync_now(): void {
@@ -312,8 +290,8 @@ class Vifania_Service_Calendar_Settings {
 
 		$messages = array(
 			'credentials_saved' => array( 'success', __( 'Учётные данные Google сохранены в зашифрованном виде.', 'vifania' ) ),
-			'calendar_saved'    => array( 'success', __( 'Календарь выбран.', 'vifania' ) ),
-			'filter_saved'      => array( 'success', __( 'Настройки фильтрации сохранены.', 'vifania' ) ),
+			'calendar_saved'        => array( 'success', __( 'Календарь выбран.', 'vifania' ) ),
+			'service_types_saved' => array( 'success', __( 'Типы служений сохранены.', 'vifania' ) ),
 			'sync_success'      => array( 'success', __( 'Синхронизация с Google Calendar выполнена.', 'vifania' ) ),
 			'sync_error'        => array( 'error', __( 'Ошибка синхронизации. Подробности на странице настроек.', 'vifania' ) ),
 			'disconnected'      => array( 'success', __( 'Google аккаунт отключён.', 'vifania' ) ),
@@ -345,6 +323,12 @@ class Vifania_Service_Calendar_Settings {
 		$redirect_uri    = Vifania_Google_Calendar_OAuth::get_redirect_uri();
 		$credentials_set = Vifania_Google_Calendar_OAuth::has_credentials();
 		$has_secret      = self::has_client_secret();
+		$service_types   = Vifania_Service_Calendar_Service_Types::sanitize_types(
+			$settings['service_types'] ?? array()
+		);
+		$schedule_calendar_id = is_array( $calendars )
+			? Vifania_Service_Calendar_Service_Types::find_schedule_calendar_id( $calendars )
+			: '';
 
 		include __DIR__ . '/admin-settings-page.php';
 	}

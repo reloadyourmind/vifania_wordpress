@@ -18,6 +18,7 @@ define( 'VIFANIA_SERVICE_CALENDAR_VERSION', '0.2.0' );
 define( 'VIFANIA_SERVICE_CALENDAR_DIR', plugin_dir_path( __FILE__ ) );
 
 require_once VIFANIA_SERVICE_CALENDAR_DIR . 'includes/class-encryption.php';
+require_once VIFANIA_SERVICE_CALENDAR_DIR . 'includes/class-service-types.php';
 require_once VIFANIA_SERVICE_CALENDAR_DIR . 'includes/class-google-oauth.php';
 require_once VIFANIA_SERVICE_CALENDAR_DIR . 'includes/class-google-sync.php';
 require_once VIFANIA_SERVICE_CALENDAR_DIR . 'includes/class-rest-api.php';

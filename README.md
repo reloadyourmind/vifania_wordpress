@@ -109,34 +109,44 @@ Shared components are imported via webpack alias `@vifania/shared` pointing to `
 
 ## Google Calendar sync
 
-The service calendar is **fully driven by Google Calendar**. WordPress `event` posts and other modules are not used.
+The service calendar uses a dedicated Google Calendar named **«Расписание служений»**.
 
-### How events are selected
+### How it works
 
-Only events from the chosen Google Calendar that match the filter are shown:
+1. Create events in the «Расписание служений» calendar.
+2. Add a **service type marker** to the event title or description (e.g. `[утро]`).
+3. The plugin matches the marker to a configured service type and sets:
+   - **Card color** on the weekly calendar
+   - **Link** to a WordPress page with service details (location, direction, etc.)
+4. The marker is removed from the displayed event name.
 
-1. **Marker (default)** — add `[vifania]` to the event title or description in Google Calendar. The marker is stripped from the displayed name.
-2. **Color** — assign a color to the event in Google Calendar and select the same color in plugin settings.
-3. **Marker or color** — either condition is enough.
+### Default service markers
 
-### Setup
+| Marker | Type | Default color |
+|--------|------|---------------|
+| `[утро]` | Morning service | `#008DD2` |
+| `[вечер]` | Evening service | `#5856D6` |
+| `[молодежь]` | Youth service | `#34C759` |
 
-1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an OAuth 2.0 **Web application** client.
-2. Enable the **Google Calendar API** for the project.
-3. Add the authorized redirect URI shown on the settings page.
-4. In wp-admin go to **Settings → Календарь служений**.
-5. Enter **Client ID** and **Client Secret** — stored encrypted in the database.
-6. Click **Подключить Google** and authorize read-only calendar access.
-7. Select the Google Calendar, configure the marker/filter, and click **Синхронизировать сейчас**.
+Configure markers, colors, and linked pages in **Settings → Календарь служений → Типы служений**.
 
 ### Example in Google Calendar
 
-| Title | Shown on site |
-|-------|----------------|
-| `Вечернее служение [vifania]` | `Вечернее служение` |
-| `Молитвенное собрание` + `[vifania]` in description | `Молитвенное собрание` |
+```
+Title: Воскресное служение [утро]
+Time:  10:00, every Sunday
+```
 
-Sync runs automatically every hour. Events are cached inside the plugin and served to the block via `GET /wp-json/vifania/v1/service-calendar/events`.
+On the site: card **«Воскресное служение»** in blue, links to the morning service page.
+
+### Setup
+
+1. Create OAuth client in Google Cloud Console and enable Calendar API.
+2. **Settings → Календарь служений** — connect Google, select calendar «Расписание служений».
+3. Configure service types (marker, color, description page).
+4. Click **Синхронизировать сейчас**.
+
+API: `GET /wp-json/vifania/v1/service-calendar/events`
 
 ## Production deploy (GitHub Actions)
 

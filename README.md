@@ -107,6 +107,37 @@ Each block plugin uses `@wordpress/scripts` with `block.json` (apiVersion 3):
 
 Shared components are imported via webpack alias `@vifania/shared` pointing to `plugins/vifania-shared/assets`.
 
+## Google Calendar sync
+
+The service calendar is **fully driven by Google Calendar**. WordPress `event` posts and other modules are not used.
+
+### How events are selected
+
+Only events from the chosen Google Calendar that match the filter are shown:
+
+1. **Marker (default)** — add `[vifania]` to the event title or description in Google Calendar. The marker is stripped from the displayed name.
+2. **Color** — assign a color to the event in Google Calendar and select the same color in plugin settings.
+3. **Marker or color** — either condition is enough.
+
+### Setup
+
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an OAuth 2.0 **Web application** client.
+2. Enable the **Google Calendar API** for the project.
+3. Add the authorized redirect URI shown on the settings page.
+4. In wp-admin go to **Settings → Календарь служений**.
+5. Enter **Client ID** and **Client Secret** — stored encrypted in the database.
+6. Click **Подключить Google** and authorize read-only calendar access.
+7. Select the Google Calendar, configure the marker/filter, and click **Синхронизировать сейчас**.
+
+### Example in Google Calendar
+
+| Title | Shown on site |
+|-------|----------------|
+| `Вечернее служение [vifania]` | `Вечернее служение` |
+| `Молитвенное собрание` + `[vifania]` in description | `Молитвенное собрание` |
+
+Sync runs automatically every hour. Events are cached inside the plugin and served to the block via `GET /wp-json/vifania/v1/service-calendar/events`.
+
 ## Production deploy (GitHub Actions)
 
 On push to `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds plugins and deploys `plugins/` and `themes/` to shared hosting via rsync over SSH.

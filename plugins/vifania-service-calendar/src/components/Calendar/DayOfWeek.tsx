@@ -18,7 +18,6 @@ const store = CalendarStore;
 
 export const DayOfWeek = observer(
     ({ name, number, events }: DayOfWeekProps) => {
-		console.log(events);
         const isToday = store.isToday(number);
         const isSunday = store.isSunday(number);
 

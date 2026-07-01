@@ -1,87 +1,96 @@
-import {Row, Typography} from 'antd';
-import {DayDefinition} from './CalendarTypes';
-import {DayOfWeek} from './DayOfWeek';
-import {Moment} from 'moment';
+import { Row } from 'antd';
+import { DayDefinition, EventDefinition } from './CalendarTypes';
+import { DayOfWeek } from './DayOfWeek';
 import * as React from 'react';
-import {useTranslation} from 'react-i18next';
 import styled from 'styled-components';
-import axios from 'axios'; // For API requests
+import axios from 'axios';
+
+const DAY_NAMES = [
+	'Понедельник',
+	'Вторник',
+	'Среда',
+	'Четверг',
+	'Пятница',
+	'Суббота',
+	'Воскресенье',
+];
+
+type CalendarEvent = {
+	id: string;
+	name: string;
+	event_date: string;
+	event_time: string;
+	background_color?: string;
+	link?: string;
+};
+
+const getWeekdayIndex = (dateString: string): number => {
+	const day = new Date(`${dateString}T12:00:00`).getDay();
+	return day === 0 ? 6 : day - 1;
+};
+
+const dedupeByWeekdayAndTitle = (events: CalendarEvent[]): CalendarEvent[] => {
+	const seen = new Map<string, CalendarEvent>();
+
+	events.forEach((event) => {
+		if (!event.event_date) {
+			return;
+		}
+
+		const weekday = getWeekdayIndex(event.event_date);
+		const key = `${weekday}:${event.name}`;
+
+		if (!seen.has(key)) {
+			seen.set(key, event);
+		}
+	});
+
+	return Array.from(seen.values());
+};
+
+const transformEventsToDays = (events: CalendarEvent[]): DayDefinition[] => {
+	const deduped = dedupeByWeekdayAndTitle(events);
+
+	return DAY_NAMES.map((dayName, index) => {
+		const dayEvents = deduped.filter(
+			(event) =>
+				event.event_date &&
+				getWeekdayIndex(event.event_date) === index
+		);
+
+		return {
+			name: dayName,
+			number: '',
+			events: dayEvents.map(
+				(event): EventDefinition => ({
+					name: event.name,
+					link: event.link || '',
+					time: event.event_time || '',
+					backgroundColor: event.background_color || '#E2E9EE',
+				})
+			),
+		};
+	});
+};
 
 export const Calendar = () => {
-	const { t } = useTranslation();
 	const [days, setDays] = React.useState<DayDefinition[]>([]);
-	const [startWeek, setStartWeek] = React.useState<Moment | null>(null);
 
 	React.useEffect(() => {
-		// Fetch events data from the REST API
 		const fetchEvents = async () => {
 			try {
-				const response = await axios.get('/wp-json/wp/v2/events'); // Adjust endpoint as needed
-				const events = response.data;
+				const response = await axios.get<CalendarEvent[]>(
+					'/wp-json/vifania/v1/service-calendar/events'
+				);
 
-				// Transform events into DayDefinition format
-				const transformedDays: {
-					number: string;
-					name: string;
-					events: { backgroundColor: any; name: any; time: any }[]
-				}[] = transformEventsToDays(events);
-
-				setDays(transformedDays);
+				setDays(transformEventsToDays(response.data));
 			} catch (error) {
-				console.error('Error fetching events:', error);
+				console.error('Error fetching calendar events:', error);
 			}
 		};
 
 		fetchEvents();
 	}, []);
-
-	const transformEventsToDays = (events: any[]): {
-		number: string;
-		name: string;
-		events: { backgroundColor: any; name: any; time: any }[]
-	}[] => {
-		const daysOfWeek = [
-			'Понедельник',
-			'Вторник',
-			'Среда',
-			'Четверг',
-			'Пятница',
-			'Суббота',
-			'Воскресенье',
-		];
-
-		// Group events by day of the week
-		return daysOfWeek.map((dayName, index) => {
-			const dayEvents = events.filter(
-				(event) => new Date(event.meta.event_date).getDay() === (index + 1) % 7 // Adjust day indexing
-			);
-			console.log(dayEvents);
-			return {
-				name: dayName,
-				number: '', // Can be computed based on startWeek if needed
-				events: dayEvents.map((event) => ({
-					name: event.title.rendered,
-					link: event.link,
-					time: event.meta.event_time,
-					backgroundColor: event.meta.background_color || '#E2E9EE', // Default color
-				})),
-			};
-		});
-	};
-
-	const getWeekInterval = (startOfWeek?: Moment, endOfWeek?: Moment) => {
-		const interval = [
-			startOfWeek?.format('D'),
-			t(`Calendar.Month.${startOfWeek?.format('MMMM')}`),
-			'—',
-			endOfWeek?.format('D'),
-			t(`Calendar.Month.${endOfWeek?.format('MMMM')}`),
-			endOfWeek?.format('YYYY'),
-			t(`Calendar.Year.Short`),
-		];
-
-		return interval.join(' ');
-	};
 
 	return (
 		<StyledWrapper>
@@ -98,20 +107,4 @@ const StyledWrapper = styled.div`
 	background-color: #ffffff;
 	border-radius: 25px;
 	overflow: hidden;
-`;
-
-const StyledHeader = styled.div`
-	display: flex;
-	align-items: center;
-	height: 75px;
-	padding: 0 40px;
-	border-bottom: solid 1px #d9d9d9;
-`;
-
-const StyledTitle = styled(Typography.Title)`
-	font-weight: 500;
-	font-size: 20px !important;
-	line-height: 24px;
-	color: #000000;
-	margin: 0 !important;
 `;

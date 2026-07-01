@@ -1,0 +1,275 @@
+<?php
+/**
+ * Google OAuth 2.0 flow.
+ *
+ * @package vifania
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Vifania_Google_Calendar_OAuth {
+
+	private const AUTH_URL  = 'https://accounts.google.com/o/oauth2/v2/auth';
+	private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+	private const USERINFO_URL = 'https://www.googleapis.com/oauth2/v2/userinfo';
+	private const CALENDAR_LIST_URL = 'https://www.googleapis.com/calendar/v3/users/me/calendarList';
+	private const SCOPES = 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.email';
+
+	public static function has_credentials(): bool {
+		$settings = Vifania_Service_Calendar_Settings::get_settings();
+
+		return ! empty( $settings['client_id'] ) && ! empty( $settings['client_secret'] );
+	}
+
+	public static function get_redirect_uri(): string {
+		return add_query_arg(
+			array(
+				'page'   => Vifania_Service_Calendar_Settings::PAGE_SLUG,
+				'action' => 'oauth_callback',
+			),
+			admin_url( 'options-general.php' )
+		);
+	}
+
+	public static function get_authorization_url(): string {
+		$settings = Vifania_Service_Calendar_Settings::get_settings();
+		$state    = wp_create_nonce( 'vifania_gcal_oauth' );
+
+		return add_query_arg(
+			array(
+				'client_id'     => $settings['client_id'],
+				'redirect_uri'  => self::get_redirect_uri(),
+				'response_type' => 'code',
+				'scope'         => self::SCOPES,
+				'access_type'   => 'offline',
+				'prompt'        => 'consent',
+				'state'         => $state,
+			),
+			self::AUTH_URL
+		);
+	}
+
+	public static function handle_callback(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Недостаточно прав.', 'vifania' ) );
+		}
+
+		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
+		$code  = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : '';
+		$error = isset( $_GET['error'] ) ? sanitize_text_field( wp_unslash( $_GET['error'] ) ) : '';
+
+		if ( $error || ! wp_verify_nonce( $state, 'vifania_gcal_oauth' ) || empty( $code ) ) {
+			self::redirect_notice( 'oauth_error' );
+		}
+
+		$result = self::exchange_code( $code );
+
+		if ( is_wp_error( $result ) ) {
+			Vifania_Service_Calendar_Settings::update_settings(
+				array( 'last_sync_error' => $result->get_error_message() )
+			);
+			self::redirect_notice( 'oauth_error' );
+		}
+
+		$email = self::fetch_user_email( $result['access_token'] );
+
+		Vifania_Service_Calendar_Settings::update_settings(
+			array(
+				'access_token'    => $result['access_token'],
+				'refresh_token'   => $result['refresh_token'] ?? Vifania_Service_Calendar_Settings::get_settings()['refresh_token'],
+				'token_expires'   => time() + (int) ( $result['expires_in'] ?? 3600 ),
+				'connected_email' => $email,
+				'last_sync_error' => '',
+			)
+		);
+
+		self::redirect_notice( 'oauth_success' );
+	}
+
+	/**
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private static function exchange_code( string $code ) {
+		$settings = Vifania_Service_Calendar_Settings::get_settings();
+
+		$response = wp_remote_post(
+			self::TOKEN_URL,
+			array(
+				'timeout' => 30,
+				'body'    => array(
+					'code'          => $code,
+					'client_id'     => $settings['client_id'],
+					'client_secret' => $settings['client_secret'],
+					'redirect_uri'  => self::get_redirect_uri(),
+					'grant_type'    => 'authorization_code',
+				),
+			)
+		);
+
+		return self::parse_token_response( $response );
+	}
+
+	/**
+	 * @return string|WP_Error
+	 */
+	public static function get_valid_access_token() {
+		$settings = Vifania_Service_Calendar_Settings::get_settings();
+
+		if ( empty( $settings['refresh_token'] ) && empty( $settings['access_token'] ) ) {
+			return new WP_Error( 'not_connected', __( 'Google аккаунт не подключён.', 'vifania' ) );
+		}
+
+		if ( ! empty( $settings['access_token'] ) && (int) $settings['token_expires'] > time() + 60 ) {
+			return $settings['access_token'];
+		}
+
+		return self::refresh_access_token();
+	}
+
+	/**
+	 * @return string|WP_Error
+	 */
+	private static function refresh_access_token() {
+		$settings = Vifania_Service_Calendar_Settings::get_settings();
+
+		if ( empty( $settings['refresh_token'] ) ) {
+			return new WP_Error( 'no_refresh_token', __( 'Требуется повторная авторизация Google.', 'vifania' ) );
+		}
+
+		$response = wp_remote_post(
+			self::TOKEN_URL,
+			array(
+				'timeout' => 30,
+				'body'    => array(
+					'client_id'     => $settings['client_id'],
+					'client_secret' => $settings['client_secret'],
+					'refresh_token' => $settings['refresh_token'],
+					'grant_type'    => 'refresh_token',
+				),
+			)
+		);
+
+		$result = self::parse_token_response( $response );
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		Vifania_Service_Calendar_Settings::update_settings(
+			array(
+				'access_token'  => $result['access_token'],
+				'token_expires' => time() + (int) ( $result['expires_in'] ?? 3600 ),
+			)
+		);
+
+		return $result['access_token'];
+	}
+
+	/**
+	 * @return array<int, array{id: string, summary: string}>|WP_Error
+	 */
+	public static function list_calendars() {
+		$token = self::get_valid_access_token();
+
+		if ( is_wp_error( $token ) ) {
+			return $token;
+		}
+
+		$response = wp_remote_get(
+			self::CALENDAR_LIST_URL,
+			array(
+				'timeout' => 30,
+				'headers' => array(
+					'Authorization' => 'Bearer ' . $token,
+				),
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$code = wp_remote_retrieve_response_code( $response );
+		$body = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		if ( 200 !== $code || ! is_array( $body ) || ! isset( $body['items'] ) ) {
+			return new WP_Error(
+				'calendar_list_failed',
+				__( 'Не удалось получить список календарей Google.', 'vifania' )
+			);
+		}
+
+		$calendars = array();
+
+		foreach ( $body['items'] as $item ) {
+			if ( empty( $item['id'] ) ) {
+				continue;
+			}
+
+			$calendars[] = array(
+				'id'      => (string) $item['id'],
+				'summary' => (string) ( $item['summary'] ?? $item['id'] ),
+			);
+		}
+
+		return $calendars;
+	}
+
+	/**
+	 * @param array<string, mixed>|WP_Error $response
+	 * @return array<string, mixed>|WP_Error
+	 */
+	private static function parse_token_response( $response ) {
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$code = wp_remote_retrieve_response_code( $response );
+		$body = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		if ( 200 !== $code || ! is_array( $body ) || empty( $body['access_token'] ) ) {
+			$message = is_array( $body ) && isset( $body['error_description'] )
+				? (string) $body['error_description']
+				: __( 'Ошибка обмена OAuth-токена.', 'vifania' );
+
+			return new WP_Error( 'token_error', $message );
+		}
+
+		return $body;
+	}
+
+	private static function fetch_user_email( string $access_token ): string {
+		$response = wp_remote_get(
+			self::USERINFO_URL,
+			array(
+				'timeout' => 15,
+				'headers' => array(
+					'Authorization' => 'Bearer ' . $access_token,
+				),
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return '';
+		}
+
+		$body = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		return is_array( $body ) && ! empty( $body['email'] ) ? (string) $body['email'] : '';
+	}
+
+	private static function redirect_notice( string $notice ): void {
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'   => Vifania_Service_Calendar_Settings::PAGE_SLUG,
+					'notice' => $notice,
+				),
+				admin_url( 'options-general.php' )
+			)
+		);
+		exit;
+	}
+}

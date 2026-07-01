@@ -1,0 +1,22 @@
+# IDE
+*.code-workspace
+
+# Dependencies & build
+node_modules/
+**/build/
+.yarn/
+.pnp.*
+.yarn/install-state.gz
+
+# Env & logs
+.env
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Coverage
+coverage
+
+# OS
+.DS_Store

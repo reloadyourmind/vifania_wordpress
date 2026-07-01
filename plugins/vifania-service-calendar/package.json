@@ -1,0 +1,30 @@
+{
+	"name": "vifania-service-calendar",
+	"version": "0.1.0",
+	"description": "Service calendar Gutenberg block",
+	"author": "Alexey Timchenko",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"build": "wp-scripts build",
+		"start": "wp-scripts start"
+	},
+	"dependencies": {
+		"@wordpress/blocks": "^13.0.0",
+		"@wordpress/i18n": "^5.0.0",
+		"antd": "^5.15.2",
+		"axios": "^1.6.8",
+		"mobx": "^6.12.3",
+		"mobx-react-lite": "^4.0.7",
+		"moment": "^2.30.1",
+		"react": "^18.2.0",
+		"react-dom": "^18.2.0",
+		"react-i18next": "^14.1.0",
+		"styled-components": "^6.1.8"
+	},
+	"devDependencies": {
+		"@babel/plugin-proposal-decorators": "^7.24.0",
+		"@types/react": "^18.2.0",
+		"@types/react-dom": "^18.2.0",
+		"@wordpress/scripts": "^30.0.0"
+	}
+}

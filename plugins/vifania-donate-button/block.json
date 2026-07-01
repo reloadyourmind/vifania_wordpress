@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "vifania/donate-button",
+	"version": "0.1.0",
+	"title": "Donate Button",
+	"category": "widgets",
+	"icon": "money-alt",
+	"description": "Button that opens donation details dialog.",
+	"textdomain": "vifania",
+	"editorScript": "file:./build/index.js",
+	"viewScript": "file:./build/view.js",
+	"supports": {
+		"html": false
+	}
+}

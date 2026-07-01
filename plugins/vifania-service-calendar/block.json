@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "vifania/service-calendar",
+	"version": "0.1.0",
+	"title": "Service Calendar",
+	"category": "widgets",
+	"icon": "calendar-alt",
+	"description": "Weekly service calendar with events from WordPress.",
+	"textdomain": "vifania",
+	"editorScript": "file:./build/index.js",
+	"viewScript": "file:./build/view.js",
+	"supports": {
+		"html": false
+	}
+}

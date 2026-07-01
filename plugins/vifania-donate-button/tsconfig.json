@@ -1,0 +1,25 @@
+{
+	"compilerOptions": {
+		"target": "ESNext",
+		"lib": [ "dom", "dom.iterable", "esnext" ],
+		"allowJs": true,
+		"skipLibCheck": true,
+		"esModuleInterop": true,
+		"allowSyntheticDefaultImports": true,
+		"strict": true,
+		"forceConsistentCasingInFileNames": true,
+		"module": "esnext",
+		"moduleResolution": "node",
+		"resolveJsonModule": true,
+		"isolatedModules": true,
+		"noEmit": true,
+		"jsx": "react-jsx",
+		"experimentalDecorators": true,
+		"baseUrl": ".",
+		"paths": {
+			"@vifania/shared/*": [ "../vifania-shared/assets/*" ]
+		}
+	},
+	"include": [ "src" ],
+	"exclude": [ "node_modules", "build" ]
+}

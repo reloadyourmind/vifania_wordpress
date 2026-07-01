@@ -1,0 +1,7 @@
+# Place your database dump here and rename it to dump.sql
+#
+# Example:
+#   cp /path/to/backup.sql infrastructure/dump.sql
+#
+# Then run:
+#   make init

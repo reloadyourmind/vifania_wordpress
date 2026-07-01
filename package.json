@@ -1,0 +1,14 @@
+{
+	"name": "vifania-wordpress",
+	"private": true,
+	"packageManager": "yarn@4.17.0",
+	"workspaces": [
+		"plugins/vifania-shared",
+		"plugins/vifania-service-calendar",
+		"plugins/vifania-donate-button"
+	],
+	"scripts": {
+		"build": "yarn workspace vifania-shared build && yarn workspace vifania-service-calendar build && yarn workspace vifania-donate-button build",
+		"start": "yarn workspaces foreach -A -p run start"
+	}
+}

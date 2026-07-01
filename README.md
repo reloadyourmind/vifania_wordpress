@@ -106,3 +106,19 @@ Each block plugin uses `@wordpress/scripts` with `block.json` (apiVersion 3):
 - `viewScript` — frontend hydration (only loaded when block is present)
 
 Shared components are imported via webpack alias `@vifania/shared` pointing to `plugins/vifania-shared/assets`.
+
+## Production deploy (GitHub Actions)
+
+On push to `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds plugins and deploys `plugins/` and `themes/` to shared hosting via rsync over SSH.
+
+Add these repository secrets (`Settings → Secrets and variables → Actions`):
+
+| Secret | Description |
+|--------|-------------|
+| `SSH_HOST` | Hosting SSH hostname |
+| `SSH_USER` | SSH username |
+| `SSH_KEY` | Private deploy key |
+| `DEPLOY_PATH` | Path to `wp-content` on the server, e.g. `/home/user/domains/example.com/public_html/wp-content` |
+| `SSH_PORT` | Optional, default `22` |
+
+Generate a deploy key and add the public part to the server's `~/.ssh/authorized_keys`.

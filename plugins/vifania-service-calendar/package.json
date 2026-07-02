@@ -10,9 +10,11 @@
 	},
 	"dependencies": {
 		"@wordpress/blocks": "^13.0.0",
+		"@wordpress/dom-ready": "^4.0.0",
 		"@wordpress/i18n": "^5.0.0",
 		"antd": "^5.15.2",
 		"axios": "^1.6.8",
+		"i18next": "^23.11.5",
 		"mobx": "^6.12.3",
 		"mobx-react-lite": "^4.0.7",
 		"moment": "^2.30.1",

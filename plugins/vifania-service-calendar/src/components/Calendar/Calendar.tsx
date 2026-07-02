@@ -4,6 +4,10 @@ import { DayOfWeek } from './DayOfWeek';
 import * as React from 'react';
 import styled from 'styled-components';
 import axios from 'axios';
+import moment from 'moment';
+import 'moment/locale/ru';
+
+moment.locale( 'ru' );
 
 const DAY_NAMES = [
 	'Понедельник',
@@ -50,25 +54,24 @@ const dedupeByWeekdayAndTitle = (events: CalendarEvent[]): CalendarEvent[] => {
 
 const transformEventsToDays = (events: CalendarEvent[]): DayDefinition[] => {
 	const deduped = dedupeByWeekdayAndTitle(events);
+	const startOfWeek = moment().startOf('isoWeek');
 
 	return DAY_NAMES.map((dayName, index) => {
+		const dayMoment = startOfWeek.clone().add(index, 'days');
 		const dayEvents = deduped.filter(
 			(event) =>
-				event.event_date &&
-				getWeekdayIndex(event.event_date) === index
+				event.event_date && getWeekdayIndex(event.event_date) === index
 		);
 
 		return {
 			name: dayName,
-			number: '',
-			events: dayEvents.map(
-				(event): EventDefinition => ({
-					name: event.name,
-					link: event.link || '',
-					time: event.event_time || '',
-					backgroundColor: event.background_color || '#E2E9EE',
-				})
-			),
+			number: dayMoment.format('D'),
+			events: dayEvents.map( (event): EventDefinition => ({
+				name: event.name,
+				link: event.link || '',
+				time: event.event_time || '',
+				backgroundColor: event.background_color || '#E2E9EE',
+			} ) ),
 		};
 	});
 };

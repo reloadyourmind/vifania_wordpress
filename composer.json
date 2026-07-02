@@ -1,0 +1,28 @@
+{
+	"name": "vifania/vifania-wordpress",
+	"description": "Vifania WordPress theme and plugins",
+	"type": "project",
+	"license": "GPL-2.0-or-later",
+	"require-dev": {
+		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+		"friendsofphp/php-cs-fixer": "^3.75",
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"wp-coding-standards/wpcs": "^3.1"
+	},
+	"config": {
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		},
+		"sort-packages": true
+	},
+	"scripts": {
+		"lint:php": "phpcs",
+		"fix:php:phpcs": "phpcbf",
+		"fix:php": "php-cs-fixer fix",
+		"fix:php:check": "php-cs-fixer fix --dry-run --diff",
+		"fix:php:all": [
+			"@fix:php:phpcs",
+			"@fix:php"
+		]
+	}
+}

@@ -4,13 +4,16 @@
 	"name": "vifania/donate-button",
 	"version": "0.1.0",
 	"title": "Donate Button",
-	"category": "widgets",
+	"category": "vifania",
 	"icon": "money-alt",
 	"description": "Button that opens donation details dialog.",
 	"textdomain": "vifania",
 	"editorScript": "file:./build/index.js",
+	"editorStyle": "file:./build/index.css",
 	"viewScript": "file:./build/view.js",
+	"viewStyle": "file:./build/view.css",
 	"supports": {
-		"html": false
+		"html": false,
+		"multiple": true
 	}
 }

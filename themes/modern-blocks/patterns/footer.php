@@ -93,10 +93,10 @@
 	<?php
 		printf(
 			/* translators: %s: Copyright text. */
-			esc_html__( 'Copyright © %s. All Rights Reserved.', 'modern-blocks' ),
-			esc_attr( date_i18n( 'Y' ) )
+			esc_html__('Copyright © %s. All Rights Reserved.', 'modern-blocks'),
+			esc_attr(date_i18n('Y'))
 		);
-		?>
+?>
 </p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->

@@ -17,6 +17,16 @@ infrastructure/
 
 ## Quickstart
 
+**Requirements:** [Docker](https://docs.docker.com/get-docker/) and Docker Compose. Node.js, PHP, and Composer on the host are not required — all tooling runs in containers.
+
+### 0. Configure file permissions (Linux)
+
+```bash
+cp .env.example .env
+# Set HOST_UID/HOST_GID to your user (avoids root-owned node_modules):
+sed -i "s/HOST_UID=.*/HOST_UID=$(id -u)/; s/HOST_GID=.*/HOST_GID=$(id -g)/" .env
+```
+
 ### 1. Place database dump
 
 ```bash
@@ -44,14 +54,24 @@ Site: [http://localhost:8080](http://localhost:8080)
 make dev
 ```
 
-Starts Docker and runs `yarn start` (watch mode) for all plugins.
+Starts Docker and runs `yarn start` (watch mode) for all plugins via the `node` container.
 
 ## Make commands
 
+All install, build, lint, and fix targets run inside Docker (`node` or `php` services). WordPress runs in `wordpress` / `db` containers.
+
 | Command | Description |
 |---------|-------------|
-| `make install` | Install Yarn dependencies (all workspaces) |
+| `make install` | Install Composer (PHP) and Yarn (JS) dependencies in Docker |
+| `make install-php` | `composer install` in `php` container |
+| `make install-js` | `yarn install` in `node` container |
 | `make build` | Production build: shared → calendar → donate |
+| `make lint` | Lint PHP (PHPCS) and JS/TS (ESLint) |
+| `make lint-php` | WordPress Coding Standards via PHPCS |
+| `make lint-js` | ESLint with `@wordpress/eslint-plugin` |
+| `make fix` | Auto-fix PHP and JS/TS |
+| `make fix-php` | PHPCBF (WPCS) + PHP CS Fixer |
+| `make fix-js` | ESLint `--fix` |
 | `make build-shared` | Build shared styles |
 | `make build-calendar` | Build service calendar block |
 | `make build-donate` | Build donate button block |
@@ -60,7 +80,29 @@ Starts Docker and runs `yarn start` (watch mode) for all plugins.
 | `make down` | Stop Docker containers |
 | `make logs` | Follow Docker logs |
 | `make init` | Start Docker, wait for MySQL, import `infrastructure/dump.sql` |
-| `make clean` | Remove `node_modules` and `build/` directories |
+| `make clean` | Remove `node_modules`, `vendor`, `build/` directories |
+| `make shell-node` | Interactive shell in `node` container |
+| `make shell-php` | Interactive shell in `php` container |
+
+## Code quality
+
+PHP linting uses [WordPress Coding Standards](https://github.com/WordPress/WordPress-Coding-Standards) (PHPCS + WPCS). Auto-fix: **PHPCBF** (WPCS rules) and **PHP CS Fixer** (tabs, WP-aligned style).
+
+JavaScript/TypeScript uses **ESLint** with `@wordpress/eslint-plugin`.
+
+```bash
+make install      # installs composer + yarn dev tools (Docker)
+make lint         # check PHP and JS
+make fix          # auto-fix PHP and JS
+make lint-php     # phpcs only
+make shell-php    # then: composer fix:php:check
+```
+
+Config files:
+
+- [`phpcs.xml.dist`](phpcs.xml.dist) — PHPCS / WPCS rules
+- [`.php-cs-fixer.dist.php`](.php-cs-fixer.dist.php) — PHP CS Fixer (tabs, single quotes, no Yoda)
+- [`.eslintrc.cjs`](.eslintrc.cjs) — ESLint for plugin `src/` and `assets/`
 
 ## Required plugins
 
@@ -78,17 +120,20 @@ If your database dump references the old monolithic plugin:
 
 1. Deactivate and remove `vifania-base`
 2. Activate the three new plugins listed above
-3. Block name migration runs automatically during `make init`:
+3. Block migration runs automatically during `make init`:
+   - `vifania/vifania-base` → `vifania/service-calendar`
+   - bare HTML divs → proper Gutenberg block markup
 
-```sql
-UPDATE wp_posts
-SET post_content = REPLACE(post_content, 'vifania/vifania-base', 'vifania/service-calendar');
-```
+### Adding blocks in the editor
 
-Frontend CSS classes are unchanged:
+Blocks are added only through the Gutenberg inserter — category **Vifania**:
 
-- `.wp-block-vifania-service-calendar`
-- `.wp-block-vifania-donate-button`
+- **Календарь служений** (`vifania/service-calendar`) — weekly calendar on any page
+- **Кнопка «Пожертвовать»** (`vifania/donate-button`) — donation button (e.g. in header template part)
+
+Do not insert raw `<div class="wp-block-vifania-…">` HTML — WordPress will not load block assets for unregistered markup.
+
+For site templates (FSE): open **Appearance → Editor**, edit the header (or another template part), click **+** and choose a block from **Vifania**.
 
 ## Production URL replacement
 
@@ -102,8 +147,8 @@ docker compose run --rm wpcli search-replace 'https://example.com' 'http://local
 
 Each block plugin uses `@wordpress/scripts` with `block.json` (apiVersion 3):
 
-- `editorScript` — block registration and editor UI
-- `viewScript` — frontend hydration (only loaded when block is present)
+- `editorScript` / `editorStyle` — block registration and editor UI
+- `viewScript` / `viewStyle` — frontend hydration (loaded only when the block is on the page)
 
 Shared components are imported via webpack alias `@vifania/shared` pointing to `plugins/vifania-shared/assets`.
 

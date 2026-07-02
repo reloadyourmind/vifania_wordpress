@@ -6,11 +6,12 @@ import save from './save';
 
 registerBlockType( metadata.name, {
 	...metadata,
-	title: __( 'Donate Button', 'vifania' ),
+	title: __( 'Кнопка «Пожертвовать»', 'vifania' ),
 	description: __(
-		'Button that opens donation details dialog.',
+		'Кнопка с диалогом банковских реквизитов для пожертвований.',
 		'vifania'
 	),
+	category: 'vifania',
 	edit,
 	save,
 } );

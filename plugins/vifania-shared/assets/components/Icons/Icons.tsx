@@ -6,21 +6,21 @@ import RightArrowIconSvg from '../../images/right-arrow.svg';
 import UpArrowCircledIconSvg from '../../images/up-arrow-circled.svg';
 
 export const PhoneIcon = () => {
-    return <PhoneIconSvg />;
+	return <PhoneIconSvg />;
 };
 export const MapPinIcon = () => {
-    return <MapPinIconSvg />;
+	return <MapPinIconSvg />;
 };
 export const RightArrowIcon = () => {
-    return <RightArrowIconSvg />;
+	return <RightArrowIconSvg />;
 };
 export const CloseIcon = () => {
-    return <CloseIconSvg />;
+	return <CloseIconSvg />;
 };
 export const UpArrowCircledIcon = () => {
-    return <UpArrowCircledIconSvg />;
+	return <UpArrowCircledIconSvg />;
 };
 
 export const ArrowDownIcon = () => {
-    return <ArrowDownIconSvg />;
+	return <ArrowDownIconSvg />;
 };

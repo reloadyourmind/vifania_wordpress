@@ -32,7 +32,7 @@
 <div class="wp-block-columns"><!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"style":{"spacing":{"padding":{"top":"var:preset|spacing|medium","right":"var:preset|spacing|medium","bottom":"var:preset|spacing|medium","left":"var:preset|spacing|medium"}},"border":{"radius":"10px","width":"1px"},"dimensions":{"minHeight":"100%"}},"borderColor":"quaternary","backgroundColor":"background","layout":{"type":"constrained"}} -->
 <div class="wp-block-group has-border-color has-quaternary-border-color has-background-background-color has-background" style="border-width:1px;border-radius:10px;min-height:100%;padding-top:var(--wp--preset--spacing--medium);padding-right:var(--wp--preset--spacing--medium);padding-bottom:var(--wp--preset--spacing--medium);padding-left:var(--wp--preset--spacing--medium)"><!-- wp:image {"align":"center","id":48,"sizeSlug":"full","linkDestination":"none"} -->
-<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url( get_theme_file_uri( 'assets/images/logoipsum-325.svg' ) ); ?>" alt="" class="wp-image-48"/></figure>
+<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url(get_theme_file_uri('assets/images/logoipsum-325.svg')); ?>" alt="" class="wp-image-48"/></figure>
 <!-- /wp:image --></div>
 <!-- /wp:group --></div>
 <!-- /wp:column -->
@@ -40,7 +40,7 @@
 <!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"style":{"spacing":{"padding":{"top":"var:preset|spacing|medium","right":"var:preset|spacing|medium","bottom":"var:preset|spacing|medium","left":"var:preset|spacing|medium"}},"border":{"radius":"10px","width":"1px"},"dimensions":{"minHeight":"100%"}},"borderColor":"quaternary","backgroundColor":"background","layout":{"type":"constrained"}} -->
 <div class="wp-block-group has-border-color has-quaternary-border-color has-background-background-color has-background" style="border-width:1px;border-radius:10px;min-height:100%;padding-top:var(--wp--preset--spacing--medium);padding-right:var(--wp--preset--spacing--medium);padding-bottom:var(--wp--preset--spacing--medium);padding-left:var(--wp--preset--spacing--medium)"><!-- wp:image {"align":"center","id":48,"sizeSlug":"full","linkDestination":"none"} -->
-<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url( get_theme_file_uri( 'assets/images/logoipsum-325.svg' ) ); ?>" alt="" class="wp-image-48"/></figure>
+<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url(get_theme_file_uri('assets/images/logoipsum-325.svg')); ?>" alt="" class="wp-image-48"/></figure>
 <!-- /wp:image --></div>
 <!-- /wp:group --></div>
 <!-- /wp:column -->
@@ -48,7 +48,7 @@
 <!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"style":{"spacing":{"padding":{"top":"var:preset|spacing|medium","right":"var:preset|spacing|medium","bottom":"var:preset|spacing|medium","left":"var:preset|spacing|medium"}},"border":{"radius":"10px","width":"1px"},"dimensions":{"minHeight":"100%"}},"borderColor":"quaternary","backgroundColor":"background","layout":{"type":"constrained"}} -->
 <div class="wp-block-group has-border-color has-quaternary-border-color has-background-background-color has-background" style="border-width:1px;border-radius:10px;min-height:100%;padding-top:var(--wp--preset--spacing--medium);padding-right:var(--wp--preset--spacing--medium);padding-bottom:var(--wp--preset--spacing--medium);padding-left:var(--wp--preset--spacing--medium)"><!-- wp:image {"align":"center","id":48,"sizeSlug":"full","linkDestination":"none"} -->
-<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url( get_theme_file_uri( 'assets/images/logoipsum-325.svg' ) ); ?>" alt="" class="wp-image-48"/></figure>
+<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url(get_theme_file_uri('assets/images/logoipsum-325.svg')); ?>" alt="" class="wp-image-48"/></figure>
 <!-- /wp:image --></div>
 <!-- /wp:group --></div>
 <!-- /wp:column -->
@@ -56,7 +56,7 @@
 <!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"style":{"spacing":{"padding":{"top":"var:preset|spacing|medium","right":"var:preset|spacing|medium","bottom":"var:preset|spacing|medium","left":"var:preset|spacing|medium"}},"border":{"radius":"10px","width":"1px"},"dimensions":{"minHeight":"100%"}},"borderColor":"quaternary","backgroundColor":"background","layout":{"type":"constrained"}} -->
 <div class="wp-block-group has-border-color has-quaternary-border-color has-background-background-color has-background" style="border-width:1px;border-radius:10px;min-height:100%;padding-top:var(--wp--preset--spacing--medium);padding-right:var(--wp--preset--spacing--medium);padding-bottom:var(--wp--preset--spacing--medium);padding-left:var(--wp--preset--spacing--medium)"><!-- wp:image {"align":"center","id":48,"sizeSlug":"full","linkDestination":"none"} -->
-<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url( get_theme_file_uri( 'assets/images/logoipsum-325.svg' ) ); ?>" alt="" class="wp-image-48"/></figure>
+<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url(get_theme_file_uri('assets/images/logoipsum-325.svg')); ?>" alt="" class="wp-image-48"/></figure>
 <!-- /wp:image --></div>
 <!-- /wp:group --></div>
 <!-- /wp:column -->
@@ -64,7 +64,7 @@
 <!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"style":{"spacing":{"padding":{"top":"var:preset|spacing|medium","right":"var:preset|spacing|medium","bottom":"var:preset|spacing|medium","left":"var:preset|spacing|medium"}},"border":{"radius":"10px","width":"1px"},"dimensions":{"minHeight":"100%"}},"borderColor":"quaternary","backgroundColor":"background","layout":{"type":"constrained"}} -->
 <div class="wp-block-group has-border-color has-quaternary-border-color has-background-background-color has-background" style="border-width:1px;border-radius:10px;min-height:100%;padding-top:var(--wp--preset--spacing--medium);padding-right:var(--wp--preset--spacing--medium);padding-bottom:var(--wp--preset--spacing--medium);padding-left:var(--wp--preset--spacing--medium)"><!-- wp:image {"align":"center","id":48,"sizeSlug":"full","linkDestination":"none"} -->
-<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url( get_theme_file_uri( 'assets/images/logoipsum-325.svg' ) ); ?>" alt="" class="wp-image-48"/></figure>
+<figure class="wp-block-image aligncenter size-full"><img src="<?php echo esc_url(get_theme_file_uri('assets/images/logoipsum-325.svg')); ?>" alt="" class="wp-image-48"/></figure>
 <!-- /wp:image --></div>
 <!-- /wp:group --></div>
 <!-- /wp:column --></div>

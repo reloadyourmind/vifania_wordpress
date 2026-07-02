@@ -16,9 +16,33 @@ docker compose -f "${ROOT_DIR}/docker-compose.yml" exec -T db \
 
 echo "Database import completed."
 
+MYSQL=( docker compose -f "${ROOT_DIR}/docker-compose.yml" exec -T db mysql -uwordpress -pwordpress wordpress )
+
 echo "Migrating block names from vifania-base to vifania-service-calendar..."
-docker compose -f "${ROOT_DIR}/docker-compose.yml" exec -T db \
-	mysql -uwordpress -pwordpress wordpress \
-	-e "UPDATE wp_posts SET post_content = REPLACE(post_content, 'vifania/vifania-base', 'vifania/service-calendar');"
+"${MYSQL[@]}" -e "UPDATE wp_posts SET post_content = REPLACE(post_content, 'vifania/vifania-base', 'vifania/service-calendar');"
+
+echo "Wrapping legacy donate-button HTML divs as Gutenberg blocks..."
+"${MYSQL[@]}" -e "
+UPDATE wp_posts
+SET post_content = REPLACE(
+	post_content,
+	'<div class=\"wp-block-vifania-donate-button\"></div>',
+	'<!-- wp:vifania/donate-button --><div class=\"wp-block-vifania-donate-button\"></div><!-- /wp:vifania/donate-button -->'
+)
+WHERE post_content LIKE '%<div class=\"wp-block-vifania-donate-button\"></div>%'
+  AND post_content NOT LIKE '%<!-- wp:vifania/donate-button -->%';
+"
+
+echo "Wrapping legacy service-calendar HTML divs as Gutenberg blocks..."
+"${MYSQL[@]}" -e "
+UPDATE wp_posts
+SET post_content = REPLACE(
+	post_content,
+	'<div class=\"wp-block-vifania-service-calendar\"></div>',
+	'<!-- wp:vifania/service-calendar --><div class=\"wp-block-vifania-service-calendar\"></div><!-- /wp:vifania/service-calendar -->'
+)
+WHERE post_content LIKE '%<div class=\"wp-block-vifania-service-calendar\"></div>%'
+  AND post_content NOT LIKE '%<!-- wp:vifania/service-calendar -->%';
+"
 
 echo "Done. Site: http://localhost:8080"

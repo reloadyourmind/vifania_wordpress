@@ -4,12 +4,14 @@
 	"name": "vifania/service-calendar",
 	"version": "0.1.0",
 	"title": "Service Calendar",
-	"category": "widgets",
+	"category": "vifania",
 	"icon": "calendar-alt",
-	"description": "Weekly service calendar with events from WordPress.",
+	"description": "Weekly service calendar with events from Google Calendar.",
 	"textdomain": "vifania",
 	"editorScript": "file:./build/index.js",
+	"editorStyle": "file:./build/index.css",
 	"viewScript": "file:./build/view.js",
+	"viewStyle": "file:./build/view.css",
 	"supports": {
 		"html": false
 	}

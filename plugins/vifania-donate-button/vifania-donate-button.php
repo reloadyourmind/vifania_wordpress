@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Plugin Name:     Vifania Donate Button
  * Description:     Gutenberg block for the donation button with bank details dialog
@@ -10,13 +11,13 @@
  * @package vifania
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
+if (! defined('ABSPATH')) {
 	exit;
 }
 
 add_action(
 	'init',
 	function () {
-		register_block_type( __DIR__ );
+		register_block_type(__DIR__);
 	}
 );

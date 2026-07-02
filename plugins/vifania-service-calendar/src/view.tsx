@@ -1,13 +1,23 @@
+import '@vifania/shared/styles/index.scss';
+import { AppProviders } from '@vifania/shared/utils/AppProviders';
+import domReady from '@wordpress/dom-ready';
 import { createRoot } from 'react-dom/client';
 import { Calendar } from './components/Calendar/Calendar';
 
-document.addEventListener( 'DOMContentLoaded', () => {
-	const containers = document.querySelectorAll(
-		'.wp-block-vifania-service-calendar'
-	);
+domReady( () => {
+	document
+		.querySelectorAll( '.wp-block-vifania-service-calendar' )
+		.forEach( ( container ) => {
+			if ( container.hasAttribute( 'data-vifania-hydrated' ) ) {
+				return;
+			}
 
-	containers.forEach( ( container ) => {
-		const root = createRoot( container );
-		root.render( <Calendar /> );
-	} );
+			container.setAttribute( 'data-vifania-hydrated', 'true' );
+			const root = createRoot( container );
+			root.render(
+				<AppProviders>
+					<Calendar />
+				</AppProviders>
+			);
+		} );
 } );

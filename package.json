@@ -9,6 +9,22 @@
 	],
 	"scripts": {
 		"build": "yarn workspace vifania-shared build && yarn workspace vifania-service-calendar build && yarn workspace vifania-donate-button build",
-		"start": "yarn workspaces foreach -A -p run start"
+		"start": "yarn workspaces foreach -A -p run start",
+		"lint:js": "eslint \"plugins/**/src/**/*.{js,ts,tsx}\" \"plugins/**/assets/**/*.{js,ts,tsx}\"",
+		"fix:js": "eslint \"plugins/**/src/**/*.{js,ts,tsx}\" \"plugins/**/assets/**/*.{js,ts,tsx}\" --fix"
+	},
+	"devDependencies": {
+		"@babel/core": "^7.26.0",
+		"@typescript-eslint/eslint-plugin": "^8.29.0",
+		"@typescript-eslint/parser": "^8.29.0",
+		"@wordpress/eslint-plugin": "^22.6.0",
+		"eslint": "^8.57.1",
+		"eslint-plugin-import": "^2.31.0",
+		"eslint-plugin-jsdoc": "^50.6.9",
+		"eslint-plugin-jsx-a11y": "^6.10.2",
+		"eslint-plugin-react": "^7.37.4",
+		"eslint-plugin-react-hooks": "^4.6.2",
+		"prettier": "^3.5.3",
+		"typescript": "^5.8.2"
 	}
 }

@@ -6,7 +6,7 @@ export type ModalRendererProps<T = Record<string, unknown>> = Pick<
 	ModalProps,
 	'open' | 'afterClose' | 'destroyOnClose'
 > & {
-	onCancel(): void;
+	onCancel: () => void;
 } & T;
 
 type AdditionalProps<P> = Omit<P, keyof ModalRendererProps>;
@@ -38,7 +38,7 @@ const renderModal = <P extends ModalRendererProps>(
 	);
 };
 
-function removeElementsFromDom< ElementType extends HTMLElement = HTMLElement >(
+function removeElementsFromDom<ElementType extends HTMLElement = HTMLElement>(
 	elements: ElementType[]
 ) {
 	elements.forEach( ( item ) => {
@@ -48,16 +48,16 @@ function removeElementsFromDom< ElementType extends HTMLElement = HTMLElement >(
 	} );
 }
 
-const ModalWrapper = < P extends ModalRendererProps >( {
+const ModalWrapper = <P extends ModalRendererProps>( {
 	Modal,
 	afterClose,
 	container,
 	additionalProps,
 }: {
-	Modal: React.ComponentType< P >;
-	afterClose(): void;
+	Modal: React.ComponentType<P>;
+	afterClose: () => void;
 	container: HTMLElement;
-	additionalProps: AdditionalProps< P >;
+	additionalProps: AdditionalProps<P>;
 } ) => {
 	const [ open, setOpen ] = React.useState( true );
 
@@ -77,15 +77,15 @@ const ModalWrapper = < P extends ModalRendererProps >( {
 	} as P );
 };
 
-const makeModalRenderer = < P extends ModalRendererProps >(
-	Modal: React.ComponentType< P >
+const makeModalRenderer = <P extends ModalRendererProps>(
+	Modal: React.ComponentType<P>
 ) => {
-	return ( additionalProps: AdditionalProps< P > = {} as AdditionalProps< P > ) =>
+	return ( additionalProps: AdditionalProps<P> = {} as AdditionalProps<P> ) =>
 		renderModal( Modal, additionalProps );
 };
 
-export const addModalRenderer = < P extends ModalRendererProps >(
-	Modal: React.ComponentType< P >
+export const addModalRenderer = <P extends ModalRendererProps>(
+	Modal: React.ComponentType<P>
 ) => {
 	return Object.assign( Modal, { render: makeModalRenderer( Modal ) } );
 };

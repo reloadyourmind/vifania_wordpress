@@ -14,17 +14,17 @@
 <div class="wp-block-group alignwide" style="padding-bottom:var(--wp--preset--spacing--medium)"><!-- wp:columns {"verticalAlignment":"bottom"} -->
 <div class="wp-block-columns are-vertically-aligned-bottom"><!-- wp:column {"verticalAlignment":"bottom"} -->
 <div class="wp-block-column is-vertically-aligned-bottom"><!-- wp:paragraph {"textColor":"primary","fontSize":"base"} -->
-<p class="has-primary-color has-text-color has-base-font-size"><?php esc_html_e( 'Stay Tuned With', 'modern-blocks' ); ?></p>
+<p class="has-primary-color has-text-color has-base-font-size"><?php esc_html_e('Stay Tuned With', 'modern-blocks'); ?></p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading {"style":{"spacing":{"margin":{"top":"0.25rem"}}},"fontSize":"x-large"} -->
-<h2 class="wp-block-heading has-x-large-font-size" style="margin-top:0.25rem"><?php esc_html_e( 'Our Latest Articles', 'modern-blocks' ); ?></h2>
+<h2 class="wp-block-heading has-x-large-font-size" style="margin-top:0.25rem"><?php esc_html_e('Our Latest Articles', 'modern-blocks'); ?></h2>
 <!-- /wp:heading --></div>
 <!-- /wp:column -->
 
 <!-- wp:column {"verticalAlignment":"bottom"} -->
 <div class="wp-block-column is-vertically-aligned-bottom"><!-- wp:paragraph {"style":{"spacing":{"margin":{"bottom":"0.65rem"}}}} -->
-<p style="margin-bottom:0.65rem"><?php esc_html_e( 'Check out the latest deals, read detailed articles, and explore case studies for the complete picture, all in a snap.', 'modern-blocks' ); ?></p>
+<p style="margin-bottom:0.65rem"><?php esc_html_e('Check out the latest deals, read detailed articles, and explore case studies for the complete picture, all in a snap.', 'modern-blocks'); ?></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns --></div>

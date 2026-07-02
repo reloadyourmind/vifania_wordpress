@@ -1,9 +1,14 @@
 # IDE
 *.code-workspace
 
+# Env
+.env
+
 # Dependencies & build
 node_modules/
 **/build/
+vendor/
+.php-cs-fixer.cache
 .yarn/
 .pnp.*
 .yarn/install-state.gz

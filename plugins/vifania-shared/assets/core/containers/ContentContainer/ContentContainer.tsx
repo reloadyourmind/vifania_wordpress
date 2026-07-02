@@ -5,9 +5,11 @@ import styled from 'styled-components';
 interface ContentContainerInterface {
 	children: React.ReactNode;
 }
-export const ContentContainer: React.FC<ContentContainerInterface> = observer(({ children }) => {
-	return <StyledContent>{children}</StyledContent>;
-});
+export const ContentContainer: React.FC<ContentContainerInterface> = observer(
+	({ children }) => {
+		return <StyledContent>{children}</StyledContent>;
+	}
+);
 
 const StyledContent = styled.div`
 	position: relative;

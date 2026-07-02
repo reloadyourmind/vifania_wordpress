@@ -43,6 +43,24 @@ services:
     entrypoint: wp
     command: "--info"
 
+  node:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/node.Dockerfile
+    working_dir: /workspace
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    volumes:
+      - .:/workspace
+
+  php:
+    image: composer:2
+    working_dir: /workspace
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    volumes:
+      - .:/workspace
+
 volumes:
   db_data:
   wordpress_data:

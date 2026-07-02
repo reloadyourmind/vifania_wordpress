@@ -6,11 +6,12 @@ import save from './save';
 
 registerBlockType( metadata.name, {
 	...metadata,
-	title: __( 'Service Calendar', 'vifania' ),
+	title: __( 'Календарь служений', 'vifania' ),
 	description: __(
-		'Weekly service calendar with events from WordPress.',
+		'Недельный календарь служений с событиями из Google Calendar.',
 		'vifania'
 	),
+	category: 'vifania',
 	edit,
 	save,
 } );

@@ -45,9 +45,7 @@ jobs:
         uses: burnett01/rsync-deployments@7.0.1
         with:
           switches: -avzr --delete
-          path: |
-            plugins/
-            themes/
+          path: plugins/ themes/
           remote_path: ${{ secrets.DEPLOY_PATH }}/
           remote_host: ${{ secrets.SSH_HOST }}
           remote_user: ${{ secrets.SSH_USER }}

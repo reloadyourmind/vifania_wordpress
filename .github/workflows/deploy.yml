@@ -17,11 +17,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26 # Переключили на последнюю версию Node.js
           cache: yarn
-
-      - name: Enable Corepack
-        run: corepack enable
+          corepack: true # Активирует Corepack до настройки кэша
 
       - name: Build plugins
         run: |

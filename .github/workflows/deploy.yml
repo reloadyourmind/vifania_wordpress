@@ -37,6 +37,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
 
+      - name: Fix workspace permissions
+        run: |
+          sudo mkdir -p /workspace
+          sudo chown -R $USER:$USER /workspace
+
+      - name: Build plugins
+        run: |
+          make install
+          make build
+
       - name: Build plugins
         run: |
           make install

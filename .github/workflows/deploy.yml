@@ -17,9 +17,24 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 26 # Переключили на последнюю версию Node.js
-          cache: yarn
-          corepack: true # Активирует Corepack до настройки кэша
+          node-version: 26
+          # Убрали cache: yarn, чтобы setup-node не падал при проверке версии
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      # Настройка правильного кэша для Yarn 4 (опционально, но ускоряет сборку)
+      - name: Get Yarn cache directory path
+        id: yarn-cache-dir-path
+        run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
+
+      - uses: actions/cache@v4
+        id: yarn-cache
+        with:
+          path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
+          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
 
       - name: Build plugins
         run: |

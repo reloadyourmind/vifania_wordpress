@@ -41,12 +41,25 @@ jobs:
           make install
           make build
 
-      - name: Deploy via rsync
+      # Шаг 1: Деплоим только плагины в папку plugins на сервере
+      - name: Deploy Plugins via rsync
         uses: burnett01/rsync-deployments@7.0.1
         with:
-          switches: -avzr
-          path: plugins/ themes/
-          remote_path: ${{ secrets.SSH_DEPLOY_PATH }}/
+          switches: -avzr --delete # Теперь --delete безопасен, он чистит только старые плагины
+          path: plugins/ # Берем локальную папку plugins
+          remote_path: ${{ secrets.DEPLOY_PATH }}/plugins/ # Отправляем строго в wp-content/plugins/
+          remote_host: ${{ secrets.SSH_HOST }}
+          remote_user: vifania3
+          remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
+          remote_port: ${{ secrets.SSH_PORT || 22 }}
+
+      # Шаг 2: Деплоим только темы в папку themes на сервере
+      - name: Deploy Themes via rsync
+        uses: burnett01/rsync-deployments@7.0.1
+        with:
+          switches: -avzr --delete # Чистит только старые темы
+          path: themes/ # Берем локальную папку themes
+          remote_path: ${{ secrets.DEPLOY_PATH }}/themes/ # Отправляем строго в wp-content/themes/
           remote_host: ${{ secrets.SSH_HOST }}
           remote_user: vifania3
           remote_key: ${{ secrets.SSH_PRIVATE_KEY }}

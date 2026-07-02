@@ -10,7 +10,7 @@ PHP_SH := $(PHP) sh -c
 install: install-js install-php
 
 install-js:
-	$(NODE_SH) "yarn install"
+	docker run --rm --user "$(shell id -u):$(shell id -g)" -v $(PWD):/workspace -w /workspace node:
 
 install-php:
 	$(PHP) install

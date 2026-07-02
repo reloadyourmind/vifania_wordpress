@@ -46,8 +46,8 @@ jobs:
         with:
           switches: -avzr
           path: plugins/ themes/
-          remote_path: ${{ secrets.DEPLOY_PATH }} # Убрали слэш на конце
+          remote_path: ${{ secrets.SSH_DEPLOY_PATH }}/
           remote_host: ${{ secrets.SSH_HOST }}
-          remote_user: vifania3 # Пропишите имя пользователя прямо текстом вместо секрета
+          remote_user: vifania3
           remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
           remote_port: ${{ secrets.SSH_PORT || 22 }}

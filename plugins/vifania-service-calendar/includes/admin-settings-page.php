@@ -111,7 +111,18 @@ printf(
 
 	<?php if ($is_connected) : ?>
 		<?php if (is_wp_error($calendars)) : ?>
-			<div class="notice notice-error inline"><p><?php echo esc_html($calendars->get_error_message()); ?></p></div>
+			<div class="notice notice-error inline">
+				<p><?php echo esc_html($calendars->get_error_message()); ?></p>
+				<p class="description">
+					<?php
+					printf(
+						/* translators: %s: Google Cloud Console URL */
+						esc_html__('Проверьте, что в Google Cloud включён %s, а OAuth-токен выдан с доступом к Calendar. При смене прав отключите и подключите Google заново.', 'vifania'),
+						'<a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener noreferrer">Google Calendar API</a>'
+					);
+					?>
+				</p>
+			</div>
 		<?php else : ?>
 			<?php if ('' !== $schedule_calendar_id && $settings['calendar_id'] !== $schedule_calendar_id) : ?>
 				<div class="notice notice-info inline">

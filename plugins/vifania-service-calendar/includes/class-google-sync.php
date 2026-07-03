@@ -37,13 +37,7 @@ class Vifania_Google_Calendar_Sync
 			);
 		}
 
-		$token = Vifania_Google_Calendar_OAuth::get_valid_access_token();
-
-		if (is_wp_error($token)) {
-			return $token;
-		}
-
-		$events = self::fetch_google_events($token, $settings['calendar_id'], $service_types);
+		$events = self::fetch_google_events($settings['calendar_id'], $service_types);
 
 		if (is_wp_error($events)) {
 			return $events;
@@ -103,7 +97,7 @@ class Vifania_Google_Calendar_Sync
 	 * @param array<int, array{marker: string, color: string, page_id: int, label: string}> $service_types
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
-	private static function fetch_google_events(string $token, string $calendar_id, array $service_types)
+	private static function fetch_google_events(string $calendar_id, array $service_types)
 	{
 		$timezone = wp_timezone();
 		$start    = new DateTimeImmutable('now', $timezone);
@@ -121,15 +115,7 @@ class Vifania_Google_Calendar_Sync
 			'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode($calendar_id) . '/events'
 		);
 
-		$response = wp_remote_get(
-			$url,
-			[
-				'timeout' => 45,
-				'headers' => [
-					'Authorization' => 'Bearer ' . $token,
-				],
-			]
-		);
+		$response = Vifania_Google_Calendar_OAuth::api_get($url, 45);
 
 		if (is_wp_error($response)) {
 			return $response;
@@ -141,7 +127,10 @@ class Vifania_Google_Calendar_Sync
 		if (200 !== $code || ! is_array($body) || ! isset($body['items'])) {
 			return new WP_Error(
 				'events_fetch_failed',
-				__('Не удалось загрузить события из Google Calendar.', 'vifania')
+				Vifania_Google_Calendar_OAuth::format_api_error_message(
+					$response,
+					__('Не удалось загрузить события из Google Calendar.', 'vifania')
+				)
 			);
 		}
 

@@ -184,6 +184,76 @@ class Vifania_Google_Calendar_OAuth
 	 */
 	public static function list_calendars()
 	{
+		$calendars = [];
+		$page_token = '';
+
+		do {
+			$url = add_query_arg(
+				[
+					'maxResults' => 250,
+				],
+				self::CALENDAR_LIST_URL
+			);
+
+			if ('' !== $page_token) {
+				$url = add_query_arg('pageToken', $page_token, $url);
+			}
+
+			$response = self::api_get($url);
+
+			if (is_wp_error($response)) {
+				return $response;
+			}
+
+			$code = wp_remote_retrieve_response_code($response);
+			$body = json_decode(wp_remote_retrieve_body($response), true);
+
+			if (200 !== $code || ! is_array($body)) {
+				return new WP_Error(
+					'calendar_list_failed',
+					self::format_api_error_message(
+						$response,
+						__('Не удалось получить список календарей Google.', 'vifania')
+					)
+				);
+			}
+
+			$items = $body['items'] ?? [];
+
+			if (! is_array($items)) {
+				return new WP_Error(
+					'calendar_list_failed',
+					self::format_api_error_message(
+						$response,
+						__('Не удалось получить список календарей Google.', 'vifania')
+					)
+				);
+			}
+
+			foreach ($items as $item) {
+				if (! is_array($item) || empty($item['id'])) {
+					continue;
+				}
+
+				$calendars[] = [
+					'id'      => (string) $item['id'],
+					'summary' => (string) ($item['summary'] ?? $item['id']),
+				];
+			}
+
+			$page_token = isset($body['nextPageToken']) ? (string) $body['nextPageToken'] : '';
+		} while ('' !== $page_token);
+
+		return $calendars;
+	}
+
+	/**
+	 * Authenticated GET request to Google APIs with one retry after token refresh on 401.
+	 *
+	 * @return array<string, mixed>|WP_Error
+	 */
+	public static function api_get(string $url, int $timeout = 30, bool $allow_retry = true)
+	{
 		$token = self::get_valid_access_token();
 
 		if (is_wp_error($token)) {
@@ -191,9 +261,9 @@ class Vifania_Google_Calendar_OAuth
 		}
 
 		$response = wp_remote_get(
-			self::CALENDAR_LIST_URL,
+			$url,
 			[
-				'timeout' => 30,
+				'timeout' => $timeout,
 				'headers' => [
 					'Authorization' => 'Bearer ' . $token,
 				],
@@ -204,30 +274,56 @@ class Vifania_Google_Calendar_OAuth
 			return $response;
 		}
 
-		$code = wp_remote_retrieve_response_code($response);
-		$body = json_decode(wp_remote_retrieve_body($response), true);
+		$code = (int) wp_remote_retrieve_response_code($response);
 
-		if (200 !== $code || ! is_array($body) || ! isset($body['items'])) {
+		if (401 === $code && $allow_retry) {
+			$refreshed = self::refresh_access_token();
+
+			if (! is_wp_error($refreshed)) {
+				return self::api_get($url, $timeout, false);
+			}
+
 			return new WP_Error(
-				'calendar_list_failed',
-				__('Не удалось получить список календарей Google.', 'vifania')
+				'google_auth_failed',
+				self::format_api_error_message(
+					$response,
+					$refreshed->get_error_message()
+				)
 			);
 		}
 
-		$calendars = [];
+		return $response;
+	}
 
-		foreach ($body['items'] as $item) {
-			if (empty($item['id'])) {
-				continue;
-			}
-
-			$calendars[] = [
-				'id'      => (string) $item['id'],
-				'summary' => (string) ($item['summary'] ?? $item['id']),
-			];
+	/**
+	 * @param array<string, mixed>|WP_Error $response
+	 */
+	public static function format_api_error_message($response, string $fallback): string
+	{
+		if (is_wp_error($response)) {
+			return $response->get_error_message();
 		}
 
-		return $calendars;
+		$code = (int) wp_remote_retrieve_response_code($response);
+		$body = json_decode(wp_remote_retrieve_body($response), true);
+
+		if (is_array($body) && isset($body['error']['message'])) {
+			$message = (string) $body['error']['message'];
+
+			if (isset($body['error']['status'])) {
+				$message .= ' [' . (string) $body['error']['status'] . ']';
+			}
+
+			return $code > 0 ? $message . ' (HTTP ' . $code . ')' : $message;
+		}
+
+		if (is_array($body) && isset($body['error_description'])) {
+			$message = (string) $body['error_description'];
+
+			return $code > 0 ? $message . ' (HTTP ' . $code . ')' : $message;
+		}
+
+		return $code > 0 ? $fallback . ' (HTTP ' . $code . ')' : $fallback;
 	}
 
 	/**

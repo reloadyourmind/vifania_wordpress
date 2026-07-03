@@ -111,37 +111,9 @@ class Vifania_Google_Calendar_Sync
 			'maxResults'   => 250,
 		];
 
-		// WordPress may return a numeric timezone offset like "+03:00" via wp_timezone_string().
-		// Google Calendar API expects an IANA timezone name (e.g. "Europe/Minsk"); sending an
-		// offset causes a 400 Bad Request. Try to resolve offset to an IANA name as a best-effort
-		// fallback. Only include timeZone if it's a proper name or we successfully resolved one.
-		$tz_string = wp_timezone_string();
-		$resolved_tz = null;
-
-		if (preg_match('/^[+-]\d{2}:?\d{2}$/', $tz_string)) {
-			// convert "+03:00" -> seconds
-			$sign = $tz_string[0] === '-' ? -1 : 1;
-			$parts = preg_split('/[:]/', substr($tz_string, 1));
-			$hours = isset($parts[0]) ? (int) $parts[0] : 0;
-			$minutes = isset($parts[1]) ? (int) $parts[1] : 0;
-			$offsetSeconds = $sign * ($hours * 3600 + $minutes * 60);
-
-			// Try to find a timezone name from offset. Try both DST flags.
-			$tz = timezone_name_from_abbr('', $offsetSeconds, 0);
-			if (false === $tz) {
-				$tz = timezone_name_from_abbr('', $offsetSeconds, 1);
-			}
-
-			if (false !== $tz) {
-				$resolved_tz = $tz;
-			}
-		} else {
-			$resolved_tz = $tz_string;
-		}
-
-		if (! empty($resolved_tz)) {
-			$query_args['timeZone'] = $resolved_tz;
-		}
+		// Do not send `timeZone` parameter — Google Calendar events endpoint can reject
+		// numeric offsets ("+03:00") and sending a resolved IANA name may also cause
+		// unexpected 400 responses for some calendars. Rely on RFC3339 times in timeMin/timeMax.
 
 		$url = add_query_arg(
 			$query_args,

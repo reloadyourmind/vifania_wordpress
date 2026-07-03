@@ -1,6 +1,7 @@
 import { Col, Row } from 'antd';
 import { DataView } from '@vifania/shared/components/DataView/DataView';
 import { Modal } from '@vifania/shared/components/Modal/Modal';
+import { CloseOutlined } from '@ant-design/icons';
 import {
 	addModalRenderer,
 	ModalRendererProps,
@@ -11,6 +12,8 @@ export const DonationDialogFn = observer( ( { ...props }: ModalRendererProps ) =
 	return (
 		<Modal
 			title="Реквизиты для пожертвования:"
+			// Use a proper React node for the close icon to avoid data-URI tag issues.
+			closeIcon={<CloseOutlined />}
 			footer={ false }
 			width={ 800 }
 			{ ...props }

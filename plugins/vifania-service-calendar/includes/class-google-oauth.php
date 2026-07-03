@@ -216,6 +216,17 @@ class Vifania_Google_Calendar_OAuth
 					'request_url' => $url,
 				];
 
+				$log_entry = [
+					'timestamp' => time(),
+					'context'   => 'calendar_list_failed',
+					'data'      => $error_data,
+				];
+
+				$log_file = defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/') . '/vifania-gcal.log' : sys_get_temp_dir() . '/vifania-gcal.log';
+				@file_put_contents($log_file, wp_json_encode($log_entry) . PHP_EOL, FILE_APPEND | LOCK_EX);
+
+				$error_data['log_file'] = $log_file;
+
 				return new WP_Error(
 					'calendar_list_failed',
 					self::format_api_error_message(
@@ -235,6 +246,17 @@ class Vifania_Google_Calendar_OAuth
 					'body_json'   => is_array($body) ? $body : null,
 					'request_url' => $url,
 				];
+
+				$log_entry = [
+					'timestamp' => time(),
+					'context'   => 'calendar_list_failed_items',
+					'data'      => $error_data,
+				];
+
+				$log_file = defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/') . '/vifania-gcal.log' : sys_get_temp_dir() . '/vifania-gcal.log';
+				@file_put_contents($log_file, wp_json_encode($log_entry) . PHP_EOL, FILE_APPEND | LOCK_EX);
+
+				$error_data['log_file'] = $log_file;
 
 				return new WP_Error(
 					'calendar_list_failed',

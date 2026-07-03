@@ -103,15 +103,48 @@ class Vifania_Google_Calendar_Sync
 		$start    = new DateTimeImmutable('now', $timezone);
 		$end      = $start->modify('+' . self::SYNC_DAYS . ' days');
 
+		$query_args = [
+			'timeMin'      => $start->format(DateTimeInterface::ATOM),
+			'timeMax'      => $end->format(DateTimeInterface::ATOM),
+			'singleEvents' => 'true',
+			'orderBy'      => 'startTime',
+			'maxResults'   => 250,
+		];
+
+		// WordPress may return a numeric timezone offset like "+03:00" via wp_timezone_string().
+		// Google Calendar API expects an IANA timezone name (e.g. "Europe/Minsk"); sending an
+		// offset causes a 400 Bad Request. Try to resolve offset to an IANA name as a best-effort
+		// fallback. Only include timeZone if it's a proper name or we successfully resolved one.
+		$tz_string = wp_timezone_string();
+		$resolved_tz = null;
+
+		if (preg_match('/^[+-]\d{2}:?\d{2}$/', $tz_string)) {
+			// convert "+03:00" -> seconds
+			$sign = $tz_string[0] === '-' ? -1 : 1;
+			$parts = preg_split('/[:]/', substr($tz_string, 1));
+			$hours = isset($parts[0]) ? (int) $parts[0] : 0;
+			$minutes = isset($parts[1]) ? (int) $parts[1] : 0;
+			$offsetSeconds = $sign * ($hours * 3600 + $minutes * 60);
+
+			// Try to find a timezone name from offset. Try both DST flags.
+			$tz = timezone_name_from_abbr('', $offsetSeconds, 0);
+			if (false === $tz) {
+				$tz = timezone_name_from_abbr('', $offsetSeconds, 1);
+			}
+
+			if (false !== $tz) {
+				$resolved_tz = $tz;
+			}
+		} else {
+			$resolved_tz = $tz_string;
+		}
+
+		if (! empty($resolved_tz)) {
+			$query_args['timeZone'] = $resolved_tz;
+		}
+
 		$url = add_query_arg(
-			[
-				'timeMin'      => $start->format(DateTimeInterface::ATOM),
-				'timeMax'      => $end->format(DateTimeInterface::ATOM),
-				'singleEvents' => 'true',
-				'orderBy'      => 'startTime',
-				'maxResults'   => 250,
-				'timeZone'     => wp_timezone_string(),
-			],
+			$query_args,
 			'https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode($calendar_id) . '/events'
 		);
 
@@ -130,7 +163,20 @@ class Vifania_Google_Calendar_Sync
 				'body_raw'    => wp_remote_retrieve_body($response),
 				'body_json'   => is_array($body) ? $body : null,
 				'request_url' => $url,
+				'time_zone_sent' => $query_args['timeZone'] ?? null,
 			];
+
+			// Log full response to file for easier inspection (do not rely solely on options storage)
+			$log_entry = [
+				'timestamp' => time(),
+				'context'   => 'events_fetch_failed',
+				'data'      => $error_data,
+			];
+
+			$log_file = defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/') . '/vifania-gcal.log' : sys_get_temp_dir() . '/vifania-gcal.log';
+			@file_put_contents($log_file, wp_json_encode($log_entry) . PHP_EOL, FILE_APPEND | LOCK_EX);
+
+			$error_data['log_file'] = $log_file;
 
 			return new WP_Error(
 				'events_fetch_failed',

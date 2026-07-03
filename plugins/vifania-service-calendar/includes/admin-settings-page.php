@@ -240,7 +240,22 @@ $cached_count = is_array($cached) && isset($cached['events']) && is_array($cache
 	<p><?php printf(esc_html__('Событий в кэше: %d', 'vifania'), (int) $cached_count); ?></p>
 
 	<?php if (! empty($settings['last_sync_error'])) : ?>
-		<div class="notice notice-error inline"><p><?php echo esc_html($settings['last_sync_error']); ?></p></div>
+		<div class="notice notice-error inline"><p><?php echo esc_html($settings['last_sync_error']); ?></p>
+		<?php if (! empty($settings['last_sync_error_code']) || ! empty($settings['last_sync_error_data'])) : ?>
+			<div style="margin-top:8px;">
+				<?php if (! empty($settings['last_sync_error_code'])) : ?>
+					<strong><?php esc_html_e('Код ошибки:', 'vifania'); ?></strong>
+					<code><?php echo esc_html($settings['last_sync_error_code']); ?></code>
+				<?php endif; ?>
+				<?php if (! empty($settings['last_sync_error_data'])) : ?>
+					<div style="margin-top:6px;">
+						<strong><?php esc_html_e('Детали ошибки:', 'vifania'); ?></strong>
+						<pre style="white-space:pre-wrap;background:#fff;padding:8px;border:1px solid #ddd;max-width:100%;overflow:auto;"><?php echo esc_html($settings['last_sync_error_data']); ?></pre>
+					</div>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
+		</div>
 	<?php endif; ?>
 
 	<?php if ($is_connected && ! empty($settings['calendar_id'])) : ?>

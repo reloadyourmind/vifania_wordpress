@@ -249,7 +249,27 @@ class Vifania_Service_Calendar_Settings
 		$result = Vifania_Google_Calendar_Sync::run();
 
 		if (is_wp_error($result)) {
-			self::update_settings([ 'last_sync_error' => $result->get_error_message() ]);
+			// Save human-readable message and additional diagnostics (code + data)
+			$error_message = $result->get_error_message();
+			$error_code = (string) $result->get_error_code();
+			$error_data = $result->get_error_data();
+
+			// Convert data to string for storage
+			$error_data_serialized = '';
+			if (is_array($error_data) || is_object($error_data)) {
+				$error_data_serialized = wp_json_encode($error_data);
+			} elseif (is_scalar($error_data)) {
+				$error_data_serialized = (string) $error_data;
+			}
+
+			self::update_settings(
+				[ 
+					'last_sync_error' => $error_message,
+					'last_sync_error_code' => $error_code,
+					'last_sync_error_data' => $error_data_serialized,
+				]
+			);
+
 			self::redirect_with_notice('sync_error');
 		}
 
@@ -257,6 +277,8 @@ class Vifania_Service_Calendar_Settings
 			[
 				'last_sync'       => time(),
 				'last_sync_error' => '',
+				'last_sync_error_code' => '',
+				'last_sync_error_data' => '',
 			]
 		);
 
@@ -307,7 +329,7 @@ class Vifania_Service_Calendar_Settings
 
 		$notice = sanitize_text_field(wp_unslash($_GET['notice']));
 
-		$messages = [
+        $messages = [
 			'credentials_saved'   => [ 'success', __('Учётные данные Google сохранены в зашифрованном виде.', 'vifania') ],
 			'calendar_saved'      => [ 'success', __('Календарь выбран.', 'vifania') ],
 			'service_types_saved' => [ 'success', __('Типы служений сохранены.', 'vifania') ],
@@ -328,6 +350,16 @@ class Vifania_Service_Calendar_Settings
 			$settings = self::get_settings();
 			if (! empty($settings['last_sync_error'])) {
 				$message .= ' ' . $settings['last_sync_error'];
+			}
+		}
+
+		if ('sync_error' === $notice) {
+			$settings = self::get_settings();
+			if (! empty($settings['last_sync_error'])) {
+				$message .= ' ' . $settings['last_sync_error'];
+			}
+			if (! empty($settings['last_sync_error_code'])) {
+				$message .= ' (code: ' . esc_html($settings['last_sync_error_code']) . ')';
 			}
 		}
 

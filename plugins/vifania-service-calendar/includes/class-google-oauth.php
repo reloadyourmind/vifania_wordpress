@@ -209,24 +209,40 @@ class Vifania_Google_Calendar_OAuth
 			$body = json_decode(wp_remote_retrieve_body($response), true);
 
 			if (200 !== $code || ! is_array($body)) {
+				$error_data = [
+					'http_code'   => $code,
+					'body_raw'    => wp_remote_retrieve_body($response),
+					'body_json'   => is_array($body) ? $body : null,
+					'request_url' => $url,
+				];
+
 				return new WP_Error(
 					'calendar_list_failed',
 					self::format_api_error_message(
 						$response,
 						__('Не удалось получить список календарей Google.', 'vifania')
-					)
+					),
+					$error_data
 				);
 			}
 
 			$items = $body['items'] ?? [];
 
 			if (! is_array($items)) {
+				$error_data = [
+					'http_code'   => $code,
+					'body_raw'    => wp_remote_retrieve_body($response),
+					'body_json'   => is_array($body) ? $body : null,
+					'request_url' => $url,
+				];
+
 				return new WP_Error(
 					'calendar_list_failed',
 					self::format_api_error_message(
 						$response,
 						__('Не удалось получить список календарей Google.', 'vifania')
-					)
+					),
+					$error_data
 				);
 			}
 

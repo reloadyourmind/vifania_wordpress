@@ -125,12 +125,20 @@ class Vifania_Google_Calendar_Sync
 		$body = json_decode(wp_remote_retrieve_body($response), true);
 
 		if (200 !== $code || ! is_array($body) || ! isset($body['items'])) {
+			$error_data = [
+				'http_code'   => $code,
+				'body_raw'    => wp_remote_retrieve_body($response),
+				'body_json'   => is_array($body) ? $body : null,
+				'request_url' => $url,
+			];
+
 			return new WP_Error(
 				'events_fetch_failed',
 				Vifania_Google_Calendar_OAuth::format_api_error_message(
 					$response,
 					__('Не удалось загрузить события из Google Calendar.', 'vifania')
-				)
+				),
+				$error_data
 			);
 		}
 

@@ -3,7 +3,7 @@ name: Deploy to shared hosting
 on:
   push:
     branches: [main]
-  workflow_dispatch: # Добавили эту строку — она включает кнопку ручного запуска
+  workflow_dispatch:
 
 concurrency:
   group: deploy-production
@@ -19,17 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-          # Кэширование отключено в setup-node во избежание конфликтов Yarn 4 с Yarn 1
 
       - name: Enable Corepack
         run: corepack enable
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.4'
           tools: composer
 
-      # Настройка кэша для Yarn 4
       - name: Get Yarn cache directory path
         id: yarn-cache-dir-path
         run: echo "dir=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
@@ -42,16 +40,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
 
-      - name: Fix workspace permissions
-        run: |
-          sudo mkdir -p /workspace
-          sudo chown -R $USER:$USER /workspace
-
-      - name: Build plugins
-        run: |
-          make install
-          make build
-
       - name: Build plugins
         env:
           USE_DOCKER: '0'
@@ -59,11 +47,10 @@ jobs:
           make install
           make build
 
-      # Шаг 1: Деплоим только плагины (без удаления)
       - name: Deploy Plugins via rsync
         uses: burnett01/rsync-deployments@7.0.1
         with:
-          switches: -avzr 
+          switches: -avzr
           path: plugins/
           remote_path: /home/vifania3/public_html/wp-content/plugins/
           remote_host: ${{ secrets.SSH_HOST }}
@@ -71,11 +58,10 @@ jobs:
           remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
           remote_port: ${{ secrets.SSH_PORT || 22 }}
 
-      # Шаг 2: Деплоим только темы (без удаления)
       - name: Deploy Themes via rsync
         uses: burnett01/rsync-deployments@7.0.1
         with:
-          switches: -avzr 
+          switches: -avzr
           path: themes/
           remote_path: /home/vifania3/public_html/wp-content/themes/
           remote_host: ${{ secrets.SSH_HOST }}

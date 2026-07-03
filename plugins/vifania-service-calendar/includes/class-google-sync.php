@@ -104,8 +104,8 @@ class Vifania_Google_Calendar_Sync
 		$end      = $start->modify('+' . self::SYNC_DAYS . ' days');
 
 		$query_args = [
-			'timeMin'      => $start->format(DateTimeInterface::ATOM),
-			'timeMax'      => $end->format(DateTimeInterface::ATOM),
+			'timeMin'      => $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
+			'timeMax'      => $end->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
 			'singleEvents' => 'true',
 			'orderBy'      => 'startTime',
 			'maxResults'   => 250,

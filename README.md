@@ -58,13 +58,13 @@ Starts Docker and runs `yarn start` (watch mode) for all plugins via the `node` 
 
 ## Make commands
 
-All install, build, lint, and fix targets run inside Docker (`node` or `php` services). WordPress runs in `wordpress` / `db` containers.
+All install, build, lint, and fix targets run via **Make**. By default, `yarn` and `composer` execute inside Docker (`node` / `php` services). In CI (`CI=true`) or with `USE_DOCKER=0`, the same targets run on the host — no Docker required for build/lint.
 
 | Command | Description |
 |---------|-------------|
-| `make install` | Install Composer (PHP) and Yarn (JS) dependencies in Docker |
-| `make install-php` | `composer install` in `php` container |
-| `make install-js` | `yarn install` in `node` container |
+| `make install` | Install Composer (PHP) and Yarn (JS) dependencies |
+| `make install-php` | `composer install` (container or host) |
+| `make install-js` | `yarn install` (container or host) |
 | `make build` | Production build: shared → calendar → donate |
 | `make lint` | Lint PHP (PHPCS) and JS/TS (ESLint) |
 | `make lint-php` | WordPress Coding Standards via PHPCS |

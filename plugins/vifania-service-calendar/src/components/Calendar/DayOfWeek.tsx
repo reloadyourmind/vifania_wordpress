@@ -1,4 +1,4 @@
-import { Col } from 'antd';
+import { Col, ColProps } from 'antd';
 import { EventDefinition } from './CalendarTypes';
 import { EventCard } from './EventCard';
 import { CalendarStore } from '../../stores/CalendarStore/CalendarStore';
@@ -12,17 +12,17 @@ type DayOfWeekProps = {
 	name: string;
 	number: string;
 	events?: EventDefinition[];
-};
+} & ColProps;
 
 const store = CalendarStore;
 
 export const DayOfWeek = observer(
-	({ name, number, events }: DayOfWeekProps) => {
+	({ name, number, events, ...colProps }: DayOfWeekProps) => {
 		const isToday = store.isToday(number);
 		const isSunday = store.isSunday(number);
 
 		return (
-			<StyledCol flex={1}>
+			<StyledCol {...colProps} flex={1}>
 				<Header>
 					<Number isToday={isToday} isSunday={isSunday}>
 						{number}
@@ -46,8 +46,8 @@ const StyledCol = styled(Col)`
 	&:first-child {
 		border-left: none;
 	}
-	min-width: 120px;
 	width: 100%;
+	box-sizing: border-box;
 `;
 
 const Header = styled.div`

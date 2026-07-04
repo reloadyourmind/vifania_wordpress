@@ -173,47 +173,78 @@ export const Calendar = () => {
  			? currentDate.clone().startOf('isoWeek').format('D MMM') + ' — ' + currentDate.clone().endOf('isoWeek').format('D MMM')
  			: currentDate.format('D MMMM YYYY');
 
- 	return (
- 		<StyledWrapper>
- 			<div style={{ padding: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
- 				<Space>
- 					<Typography.Title level={4} style={{ margin: 0 }}>{title}</Typography.Title>
- 					<Segmented
- 						options={[{ label: 'День', value: 'day' }, { label: 'Неделя', value: 'week' }, { label: 'Месяц', value: 'month' }]}
- 						value={viewMode}
- 						onChange={(val) => setViewMode(val as ViewMode)}
- 					/>
- 				</Space>
+	const monthGridItems = React.useMemo(() => {
+		const startOfMonth = currentDate.clone().startOf('month');
+		const offset = startOfMonth.isoWeekday() - 1;
+		const blanks = Array.from({ length: offset }, () => null as DayDefinition | null);
+		return [...blanks, ...days];
+	}, [currentDate, days]);
 
-				<Space>
+	return (
+		<StyledWrapper>
+			<div style={{ padding: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+				<Space wrap>
+					<Typography.Title level={4} style={{ margin: 0 }}>{title}</Typography.Title>
+					<Segmented
+						options={[{ label: 'День', value: 'day' }, { label: 'Неделя', value: 'week' }, { label: 'Месяц', value: 'month' }]}
+						value={viewMode}
+						onChange={(val) => setViewMode(val as ViewMode)}
+					/>
+				</Space>
+
+				<Space wrap>
 					<Button icon={<LeftOutlined />} onClick={onPrev} />
 					<Button onClick={onToday}>Сегодня</Button>
 					<Button icon={<RightOutlined />} onClick={onNext} />
 				</Space>
- 			</div>
+			</div>
 
- 			{viewMode === 'month' ? (
- 				// simple responsive month grid
- 				<Row gutter={[12, 12]}>
- 					{days.map((day, idx) => (
- 						<Col xs={24} sm={12} md={8} lg={6} xl={4} key={idx}>
- 							<DayOfWeek {...day} />
- 						</Col>
- 					))}
- 				</Row>
- 			) : (
- 				<Row wrap={false}>
- 					{days.map((day) => (
- 						<DayOfWeek key={day.name + day.number} {...day} />
- 					))}
- 				</Row>
- 			)}
- 		</StyledWrapper>
- 	);
+			{viewMode === 'month' ? (
+				<MonthGrid>
+					{monthGridItems.map((day, idx) =>
+						day ? (
+							<DayOfWeek key={`${day.name}-${day.number}-${idx}`} {...day} />
+						) : (
+							<EmptyDay key={`empty-${idx}`} />
+						)
+					)}
+				</MonthGrid>
+			) : (
+				<Row gutter={[12, 12]}>
+					{days.map((day) => (
+						<Col xs={24} sm={12} md={8} lg={6} xl={4} key={`${day.name}-${day.number}`}>
+							<DayOfWeek {...day} />
+						</Col>
+					))}
+				</Row>
+			)}
+		</StyledWrapper>
+	);
 };
 
 const StyledWrapper = styled.div`
 	background-color: #ffffff;
 	border-radius: 25px;
 	overflow: hidden;
+`;
+
+const MonthGrid = styled.div`
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 12px;
+	padding: 0 12px 12px;
+
+	@media (max-width: 900px) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	@media (max-width: 600px) {
+		grid-template-columns: 1fr;
+	}
+`;
+
+const EmptyDay = styled.div`
+	min-height: 160px;
+	border-radius: 20px;
+	background: transparent;
 `;

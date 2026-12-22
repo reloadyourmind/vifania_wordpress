@@ -41,6 +41,16 @@ class Vifania_Google_Calendar_OAuth
 		$settings = Vifania_Service_Calendar_Settings::get_settings();
 		$state    = wp_create_nonce('vifania_gcal_oauth');
 
+		// Diagnostic: log which scopes the deployed build requests and for which client.
+		self::log_debug(
+			'auth_url_built',
+			[
+				'client_id'      => $settings['client_id'],
+				'requested_scopes' => self::SCOPES,
+				'redirect_uri'   => self::get_redirect_uri(),
+			]
+		);
+
 		return self::build_auth_url(
 			[
 				'client_id'     => $settings['client_id'],
@@ -65,6 +75,14 @@ class Vifania_Google_Calendar_OAuth
 		$error = isset($_GET['error']) ? sanitize_text_field(wp_unslash($_GET['error'])) : '';
 
 		if ($error || ! wp_verify_nonce($state, 'vifania_gcal_oauth') || empty($code)) {
+			self::log_debug(
+				'oauth_callback_rejected',
+				[
+					'google_error' => $error,
+					'has_code'     => ! empty($code),
+					'nonce_valid'  => wp_verify_nonce($state, 'vifania_gcal_oauth') ? 'yes' : 'no',
+				]
+			);
 			self::redirect_notice('oauth_error');
 		}
 
@@ -75,6 +93,18 @@ class Vifania_Google_Calendar_OAuth
 				[ 'last_sync_error' => $result->get_error_message() ]
 			);
 			self::redirect_notice('oauth_error');
+		}
+
+		// Diagnostic: Google returns the actually granted scopes in the token response.
+		// If the calendar scope is missing from the grant, this is the root cause of
+		// "Request had insufficient authentication scopes" (HTTP 403) errors later.
+		$granted_scopes = isset($result['scope']) ? (string) $result['scope'] : '';
+
+		if ('' !== $granted_scopes && false === strpos($granted_scopes, 'auth/calendar.readonly')) {
+			self::log_debug(
+				'granted_scope_missing_calendar',
+				[ 'granted_scopes' => $granted_scopes ]
+			);
 		}
 
 		$email = self::fetch_user_email($result['access_token']);
@@ -121,7 +151,8 @@ class Vifania_Google_Calendar_OAuth
 					'redirect_uri'  => self::get_redirect_uri(),
 					'grant_type'    => 'authorization_code',
 				]
-			)
+			),
+			'oauth_code_exchange'
 		);
 	}
 
@@ -162,7 +193,8 @@ class Vifania_Google_Calendar_OAuth
 					'refresh_token' => $settings['refresh_token'],
 					'grant_type'    => 'refresh_token',
 				]
-			)
+			),
+			'token_refresh'
 		);
 
 		if (is_wp_error($result)) {
@@ -216,16 +248,9 @@ class Vifania_Google_Calendar_OAuth
 					'request_url' => $url,
 				];
 
-				$log_entry = [
-					'timestamp' => time(),
-					'context'   => 'calendar_list_failed',
-					'data'      => $error_data,
-				];
+				self::log_debug('calendar_list_failed', $error_data);
 
-				$log_file = defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/') . '/vifania-gcal.log' : sys_get_temp_dir() . '/vifania-gcal.log';
-				@file_put_contents($log_file, wp_json_encode($log_entry) . PHP_EOL, FILE_APPEND | LOCK_EX);
-
-				$error_data['log_file'] = $log_file;
+				$error_data['log_file'] = self::get_log_file();
 
 				return new WP_Error(
 					'calendar_list_failed',
@@ -247,16 +272,9 @@ class Vifania_Google_Calendar_OAuth
 					'request_url' => $url,
 				];
 
-				$log_entry = [
-					'timestamp' => time(),
-					'context'   => 'calendar_list_failed_items',
-					'data'      => $error_data,
-				];
+				self::log_debug('calendar_list_failed_items', $error_data);
 
-				$log_file = defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/') . '/vifania-gcal.log' : sys_get_temp_dir() . '/vifania-gcal.log';
-				@file_put_contents($log_file, wp_json_encode($log_entry) . PHP_EOL, FILE_APPEND | LOCK_EX);
-
-				$error_data['log_file'] = $log_file;
+				$error_data['log_file'] = self::get_log_file();
 
 				return new WP_Error(
 					'calendar_list_failed',
@@ -365,12 +383,17 @@ class Vifania_Google_Calendar_OAuth
 	}
 
 	/**
+	 * Parse the Google token endpoint response.
+	 *
 	 * @param array<string, mixed>|WP_Error $response
+	 * @param string                        $context Diagnostic context name for the log.
 	 * @return array<string, mixed>|WP_Error
 	 */
-	private static function parse_token_response($response)
+	private static function parse_token_response($response, string $context = 'token_request')
 	{
 		if (is_wp_error($response)) {
+			self::log_debug($context . '_wp_error', [ 'message' => $response->get_error_message() ]);
+
 			return $response;
 		}
 
@@ -382,8 +405,21 @@ class Vifania_Google_Calendar_OAuth
 				? (string) $body['error_description']
 				: __('Ошибка обмена OAuth-токена.', 'vifania');
 
+			// Error bodies never contain tokens, but sanitize anyway before logging.
+			self::log_debug(
+				$context . '_failed',
+				[
+					'http_code' => $code,
+					'body'      => is_array($body) ? self::sanitize_token_body($body) : wp_remote_retrieve_body($response),
+				]
+			);
+
 			return new WP_Error('token_error', $message);
 		}
+
+		// Success: log the granted scope so it can be compared with the requested one.
+		// Access/refresh/id tokens are stripped before logging.
+		self::log_debug($context . '_success', self::sanitize_token_body($body));
 
 		return $body;
 	}
@@ -447,5 +483,44 @@ class Vifania_Google_Calendar_OAuth
 			)
 		);
 		exit;
+	}
+
+	/**
+	 * Resolve the diagnostic log file path (same file the sync errors are logged to).
+	 */
+	private static function get_log_file(): string
+	{
+		return defined('WP_CONTENT_DIR') ? rtrim(WP_CONTENT_DIR, '/') . '/vifania-gcal.log' : sys_get_temp_dir() . '/vifania-gcal.log';
+	}
+
+	/**
+	 * Append a JSON diagnostic entry to the log file.
+	 *
+	 * Never log tokens or client_secret — callers must sanitize before passing data.
+	 *
+	 * @param array<string, mixed> $data
+	 */
+	private static function log_debug(string $context, array $data): void
+	{
+		$entry = [
+			'timestamp' => time(),
+			'context'   => $context,
+			'data'      => $data,
+		];
+
+		@file_put_contents(self::get_log_file(), wp_json_encode($entry) . PHP_EOL, FILE_APPEND | LOCK_EX);
+	}
+
+	/**
+	 * Strip secret fields from a token response body before logging.
+	 *
+	 * @param array<string, mixed> $body
+	 * @return array<string, mixed>
+	 */
+	private static function sanitize_token_body(array $body): array
+	{
+		unset($body['access_token'], $body['refresh_token'], $body['id_token']);
+
+		return $body;
 	}
 }
